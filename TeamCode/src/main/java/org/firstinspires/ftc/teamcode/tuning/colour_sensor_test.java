@@ -22,6 +22,7 @@ public class colour_sensor_test extends OpMode {
         telemetry.addData("R", colours.red);
         telemetry.addData("G", colours.green);
         telemetry.addData("B", colours.blue);
+        telemetry.addData("Detected colour", colour_sensor.guess_colour());
         telemetry.addData("Distance", colour_sensor.get_distance());
         telemetry.update();
     }
