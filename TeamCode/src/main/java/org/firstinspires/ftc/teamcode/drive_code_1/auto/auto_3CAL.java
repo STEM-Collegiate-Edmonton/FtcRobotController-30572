@@ -74,8 +74,12 @@ public class auto_3CAL extends OpMode {
     public void start() {
         telemetry.addLine("Auto started");
         telemetry.update();
+        drivetrain.mecanumDrive(1, 0, 0);
+        pause(steps[0]);
+        drivetrain.mecanumDrive(0, 0, 1);
+        pause(steps[1]);
         drivetrain.mecanumDrive(0, 1, 0);
-        pause(0.25);
+        pause(steps[2]);
         drivetrain.mecanumDrive(0, 0, 0);
         telemetry.addLine("Auto complete");
         telemetry.update();
