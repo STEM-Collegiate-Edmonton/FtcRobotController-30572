@@ -10,19 +10,6 @@ To use this Android Studio project, you will need Android Studio Narwhal 3 Featu
 
 To program your robot in Blocks or OnBot Java, you do not need Android Studio.
 
-## Local Gradle setup
-
-**Existing checkouts:** Before pulling the change that makes Gradle settings local, commit or push any robot code separately. Back up the files below outside the repository, using the same directory structure. If Git reports local Gradle edits when you pull, restore the tracked copies after backing up your versions, then pull again. Copy your backups back into the checkout after pulling.
-
-- `build.gradle`, `settings.gradle`, `gradle.properties`
-- `build.common.gradle`, `build.dependencies.gradle`
-- `FtcRobotController/build.gradle`, `TeamCode/build.gradle`
-- `gradle/wrapper/gradle-wrapper.properties`
-
-**Fresh clones:** Run `.\setup-local-gradle.ps1` from the repository root in PowerShell before opening or syncing the project in Android Studio. The script fills in missing files from the FTC v12.0 defaults in `gradle-templates/` and preserves existing files. You can also copy the contents of `gradle-templates/` to the repository root with the same paths.
-
-Make personal Gradle changes in the generated files. Git ignores them, so each coder can use their own compatible Gradle and Android Gradle Plugin versions while sharing robot code on `master`. Keep the local files together when switching versions. Edit the tracked templates only when intentionally changing the defaults for fresh clones.
-
 ## Getting Started
 If you are new to robotics or new to the *FIRST* Tech Challenge, then you should consider reviewing the [FTC Blocks Tutorial](https://ftc-docs.firstinspires.org/programming_resources/blocks/Blocks-Tutorial.html) to get familiar with how to use the control system:
 
