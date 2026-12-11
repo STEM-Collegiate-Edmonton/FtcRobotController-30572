@@ -32,7 +32,7 @@ public class two_driver_teleop extends OpMode {
         //windmill.init();
         midtake.init();
         telemetry.addLine("Initialized");
-        telemetry.addLine("Two Driver Teleop V2.5.2");
+        telemetry.addLine("Two Driver Teleop V2.0");
         telemetry.update();
         inputTimer.reset();
     }
