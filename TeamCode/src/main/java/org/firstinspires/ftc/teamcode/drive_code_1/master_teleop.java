@@ -28,7 +28,7 @@ public class master_teleop extends OpMode {
         launcher.init();
         windmill.init();
         telemetry.addLine("Initialized");
-        telemetry.addLine("Teleop V1.5.2");
+        telemetry.addLine("Teleop V1.5.3");
         telemetry.update();
         inputTimer.reset();
     }

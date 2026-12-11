@@ -9,15 +9,19 @@ public class launcher {
     public int LAUNCHER_TARGET_VELOCITY = 1350; //2678 RPM
     public int LAUNCHER_MIN_VELOCITY = 1300; //2571 RPM
     public int LAUNCHER_MAX_VELOCITY = 1400;
+    public double position_right = 0.5;
+    public double position_left = 0.5;
+    public double position_nectar = 0.39;
+    public double position_pollen = 0.3;
     private DcMotorEx launcher = null;
     private Servo rightLauncherServo = null;
     private Servo leftLauncherServo = null;
 
     public void init() {
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        rightLauncherServo.setPosition(0);
-        leftLauncherServo.setPosition(1);
         leftLauncherServo.setDirection(Servo.Direction.REVERSE);
+        rightLauncherServo.setPosition(position_pollen);
+        leftLauncherServo.setPosition(position_pollen);
     }
 
     public void set_velocity(double velocity) {
@@ -43,9 +47,42 @@ public class launcher {
         LAUNCHER_MAX_VELOCITY = max;
     }
 
-    public void postion_test(double position) {
-        rightLauncherServo.setPosition(position);
-        leftLauncherServo.setPosition(position);
+    public void position_test_up_right() {
+        position_right += 0.01;
+        rightLauncherServo.setPosition(position_right);
+    }
+
+    public void position_test_down_right() {
+        position_right -= 0.01;
+        rightLauncherServo.setPosition(position_right);
+    }
+
+    public void position_test_up_left() {
+        position_left -= 0.01;
+        leftLauncherServo.setPosition(position_left);
+    }
+
+    public void position_test_down_leftt() {
+        position_left += 0.01;
+        leftLauncherServo.setPosition(position_left);
+    }
+
+    public void nectar() {
+        rightLauncherServo.setPosition(position_nectar);
+        leftLauncherServo.setPosition(position_nectar);
+    }
+
+    public void pollen() {
+        rightLauncherServo.setPosition(position_pollen);
+        leftLauncherServo.setPosition(position_pollen);
+    }
+
+    public double telemetry_position_right() {
+        return (rightLauncherServo.getPosition());
+    }
+
+    public double telemetry_position_left() {
+        return (leftLauncherServo.getPosition());
     }
 
     public launcher(HardwareMap hardwareMap) {
