@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.drive_code_1;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @TeleOp(name = "two driver teleop", group = "drive1")
@@ -12,6 +13,8 @@ public class two_driver_teleop extends OpMode {
     //windmill windmill = null;
     midtake midtake = null;
     //underglow underglow = null;
+    colour_sensor colour_sensor = null;
+    NormalizedRGBA colours;
     boolean fire;
     boolean field_relative = true;
     boolean spin_up= false;
@@ -108,6 +111,12 @@ public class two_driver_teleop extends OpMode {
             if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
                 //windmill.set_power(-1);
                 midtake.set_power(1);
+                if (colour_sensor.guess_colour().equals("yellow")) {
+                    launcher.pollen();
+                }
+                else {
+                    launcher.nectar();
+                }
                 telemetry.addData("Status", "FIRING");
             } else {
                 telemetry.addData("Status", "ACCELERATING");
