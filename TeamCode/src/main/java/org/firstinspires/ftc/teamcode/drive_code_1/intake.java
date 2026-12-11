@@ -23,8 +23,8 @@ public class intake {
 
     public void set_power(double power) {
         intake.setPower(power);
-        leftIntakeServo.setPower(power);
-        rightIntakeServo.setPower(power);
+        leftIntakeServo.setPower(-power);
+        rightIntakeServo.setPower(-power);
     }
 
     public intake(HardwareMap hardwareMap) {
