@@ -32,7 +32,7 @@ public class two_driver_teleop extends OpMode {
         //windmill.init();
         midtake.init();
         telemetry.addLine("Initialized");
-        telemetry.addLine("Two Driver Teleop V2.0");
+        telemetry.addLine("Two Driver Teleop V2.1");
         telemetry.update();
         inputTimer.reset();
     }
@@ -50,7 +50,7 @@ public class two_driver_teleop extends OpMode {
         telemetry.addData("Lateral", gamepad1.left_stick_x);
         telemetry.addData("Yaw", gamepad1.right_stick_x);
         telemetry.addData("Intake", gamepad1.left_trigger - gamepad1.right_trigger);
-        telemetry.addData("Laucnher Servo Position", position);
+        telemetry.addData("Launcher Servo Position", position);
         if (field_relative) {
             drivetrain.fieldRelativeDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
         } else {
@@ -97,11 +97,15 @@ public class two_driver_teleop extends OpMode {
 
         if (fire) {
             if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
+                gamepad1.rumble(5000);
+                gamepad2.rumble(5000);
                 //windmill.set_power(-1);
                 midtake.set_power(1);
                 telemetry.addData("Status", "FIRING");
             } else {
                 telemetry.addData("Status", "ACCELERATING");
+                gamepad1.stopRumble();
+                gamepad2.stopRumble();
                 //windmill.set_power(0);
                 midtake.set_power(0);
             }
@@ -111,10 +115,16 @@ public class two_driver_teleop extends OpMode {
             if (spin_up) {
                 if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
                     telemetry.addData("Status", "STANDBY");
+                    gamepad1.rumble(5000);
+                    gamepad2.rumble(5000);
                 } else {
                     telemetry.addData("Status", "ACCELERATING");
+                    gamepad1.stopRumble();
+                    gamepad2.stopRumble();
                 }
             } else {
+                gamepad1.stopRumble();
+                gamepad2.stopRumble();
                 if (launcher.get_velocity() <= 5) {
                     telemetry.addData("Status", "STATIONARY");
                 } else {
