@@ -35,7 +35,7 @@ public class two_driver_teleop extends OpMode {
         //windmill.init();
         midtake.init();
         telemetry.addLine("Initialized");
-        telemetry.addLine("Two Driver Teleop V2.5.2");
+        telemetry.addLine("Two Driver Teleop V2.0.1");
         telemetry.update();
         inputTimer.reset();
     }
@@ -52,7 +52,7 @@ public class two_driver_teleop extends OpMode {
         telemetry.addData("Axial", -gamepad1.left_stick_y);
         telemetry.addData("Lateral", gamepad1.left_stick_x);
         telemetry.addData("Yaw", gamepad1.right_stick_x);
-        telemetry.addData("Intake", gamepad1.left_trigger - gamepad1.right_trigger);
+        telemetry.addData("Intake", gamepad1.right_trigger - gamepad1.left_trigger);
         if (field_relative) {
             drivetrain.fieldRelativeDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
         } else {
