@@ -28,6 +28,7 @@ public class two_driver_teleop extends OpMode {
         //windmill = new windmill(hardwareMap);
         midtake = new midtake(hardwareMap);
         //underglow = new underglow(hardwareMap);
+        colour_sensor = new colour_sensor(hardwareMap);
 
         drivetrain.init();
         intake.init();
@@ -35,7 +36,7 @@ public class two_driver_teleop extends OpMode {
         //windmill.init();
         midtake.init();
         telemetry.addLine("Initialized");
-        telemetry.addLine("Two Driver Teleop V2.0.1");
+        telemetry.addLine("Two Driver Teleop V2.0.2");
         telemetry.update();
         inputTimer.reset();
     }
@@ -52,13 +53,16 @@ public class two_driver_teleop extends OpMode {
         telemetry.addData("Axial", -gamepad1.left_stick_y);
         telemetry.addData("Lateral", gamepad1.left_stick_x);
         telemetry.addData("Yaw", gamepad1.right_stick_x);
-        telemetry.addData("Intake", gamepad1.right_trigger - gamepad1.left_trigger);
+        telemetry.addData("Intake", gamepad1.right_trigger - gamepad1.left_trigger / 1.15);
         if (field_relative) {
             drivetrain.fieldRelativeDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
         } else {
             drivetrain.mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
         }
-        intake.set_power(gamepad1.left_trigger - gamepad1.right_trigger);
+        intake.set_power(gamepad1.right_trigger - gamepad1.left_trigger / 1.3);
+        if (gamepad1.right_trigger == 0 && gamepad1.left_trigger == 0) {
+            intake.set_power(0.4);
+        }
         fire = gamepad2.b;
         telemetry.addLine("\nLauncher Data");
         if (gamepad1.xWasPressed() && gamepad1.left_bumper) {
@@ -80,12 +84,6 @@ public class two_driver_teleop extends OpMode {
         if (gamepad1.dpadRightWasPressed()) {
             launcher.position_test_down_leftt();
         }
-        if (gamepad1.aWasPressed()) {
-            launcher.nectar();
-        }
-        if (gamepad1.bWasPressed()) {
-            launcher.pollen();
-        }
         if (gamepad2.dpad_up) {
             //windmill.set_power(-1);
             midtake.set_power(1);
@@ -95,6 +93,13 @@ public class two_driver_teleop extends OpMode {
         } else {
             //windmill.set_power(0);
             midtake.set_power(0);
+        }
+        if (gamepad2.left_trigger > 0.5) {
+            launcher.pollen();
+        } else if (gamepad2.right_trigger > 0.5) {
+            launcher.nectar();
+        } else if (gamepad2.left_bumper) {
+            launcher.disengaged();
         }
         if (gamepad2.dpadLeftWasPressed()) {
             launcher.set_target(launcher.LAUNCHER_TARGET_VELOCITY - 50, launcher.LAUNCHER_MIN_VELOCITY - 50, launcher.LAUNCHER_MAX_VELOCITY - 50);
@@ -122,10 +127,12 @@ public class two_driver_teleop extends OpMode {
                 telemetry.addData("Status", "ACCELERATING");
                 //windmill.set_power(0);
                 midtake.set_power(0);
+                launcher.disengaged();
             }
         } else {
             //windmill.set_power(0);
             midtake.set_power(0);
+            launcher.disengaged();
             if (spin_up) {
                 if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
                     telemetry.addData("Status", "STANDBY");
@@ -143,6 +150,7 @@ public class two_driver_teleop extends OpMode {
 
         telemetry.addData("Target", launcher.LAUNCHER_TARGET_VELOCITY);
         telemetry.addData("Velocity", launcher.get_velocity());
+        telemetry.addData("Detected colour", colour_sensor.guess_colour());
         telemetry.update();
     }
 }

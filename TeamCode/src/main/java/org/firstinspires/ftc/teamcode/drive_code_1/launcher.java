@@ -13,6 +13,7 @@ public class launcher {
     public double position_left = 0.5;
     public double position_nectar = 0.39;
     public double position_pollen = 0.3;
+    public double position_disengaged = 0.5;
     private DcMotorEx launcher = null;
     private Servo rightLauncherServo = null;
     private Servo leftLauncherServo = null;
@@ -45,6 +46,11 @@ public class launcher {
         LAUNCHER_TARGET_VELOCITY = targ;
         LAUNCHER_MIN_VELOCITY = min;
         LAUNCHER_MAX_VELOCITY = max;
+    }
+
+    public void disengaged() {
+        leftLauncherServo.setPosition(position_disengaged);
+        rightLauncherServo.setPosition(position_disengaged);
     }
 
     public void position_test_up_right() {
@@ -89,6 +95,7 @@ public class launcher {
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         rightLauncherServo = hardwareMap.get(Servo.class, "rightLauncherServo");
         leftLauncherServo = hardwareMap.get(Servo.class, "leftLauncherServo");
+        launcher.setDirection(DcMotorEx.Direction.REVERSE);
         launcher.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
     }
 }
