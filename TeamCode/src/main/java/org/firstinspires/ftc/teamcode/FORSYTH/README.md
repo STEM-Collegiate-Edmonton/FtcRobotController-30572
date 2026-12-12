@@ -32,11 +32,11 @@ All controls are on gamepad 1. Drive is always field-relative.
 
 ## Driver Station telemetry
 
-All three modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel profile, command and measured speed, readiness window, current height, and the RGB channels and classification from the last shot sample. The sample changes only when the next shot reads the sensor.
+All three modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel profile, command and measured speed, readiness window, and current height. **Run RGB peaks** shows the highest readings since the OpMode started. **Last shot sample** shows the shot's RGB readings, classification, and green peak at the time of classification.
 
 ## Shot sequence
 
-1. With a ball staged under the sensor, hold the shoot control. The sensor takes one normalized color reading. If red or blue is higher than green, the shooter selects nectar height and speed. Otherwise it selects pollen.
+1. With a ball staged under the sensor, hold the shoot control. The controller samples the sensor throughout the run and remembers the highest normalized red, green, and blue readings. At the start of each shot, if the current red or blue exceeds the highest green seen so far, it selects nectar height and speed. Otherwise it selects pollen.
 2. The height servos move and the flywheel goes to the selected target. Feed begins once the settle time has elapsed and flywheel speed is within the readiness window for that ball.
 3. The feeder runs for one timed pulse. The selected height stays locked even after the ball leaves the sensor or flywheel speed dips.
 4. The feeder stops and the flywheel remains commanded at its target while the height stays locked for the post-feed hold. After the hold, a continued B press starts a fresh cycle when the flywheel recovers.
@@ -68,7 +68,7 @@ During play, the flywheel idles at half the lower of the two active targets, rou
 | `POLLEN_HEIGHT_SETTLE_MS` | 350 ms | Both height servos reach pollen height before the feeder starts. |
 | `FEED_PULSE_MS` | 200 ms | The feeder advances one ball far enough for the flywheel to take it. Check with consecutive balls staged to avoid feeding two in one pulse. |
 | `POST_FEED_HOLD_MS` | 300 ms | Nectar clears the launcher before the height or flywheel command changes. |
-| `POLLEN_POST_FEED_HOLD_MS` | 600 ms | Pollen clears the launcher before the height or flywheel command changes or the next color sample is taken. |
+| `POLLEN_POST_FEED_HOLD_MS` | 600 ms | Pollen clears the launcher before the height or flywheel command changes or the next ball is classified. |
 
 Watch **Shot phase**, **Shooter height**, **Height settle**, and **Post-feed hold** on the Driver Station. Check a pollen shot, a nectar shot, and consecutive shots of different colors while holding the shoot control. Release the shoot control during a pollen feed to check that the launcher stays at pollen height for the full hold. The single-driver eject bumper still cancels immediately.
 

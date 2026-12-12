@@ -30,6 +30,8 @@ final class ShotController {
     private Phase phase = Phase.IDLE;
     private double feedPower;
     private ShooterHeight.Position lastBallHeight;
+    private NormalizedRGBA lastBallColor;
+    private float lastShotGreenThreshold;
 
     /**
      * Connects the subsystems that work together during a shot.
@@ -61,13 +63,16 @@ final class ShotController {
      */
     double update(boolean fire, boolean spinUp, double manualFeed,
                   ShooterHeight.Position manualHeight) {
+        NormalizedRGBA currentColor = sensor.sample();
         advanceTimedPhases();
         if (!isCommitted()) {
             if (!fire && phase != Phase.IDLE) {
                 enterPhase(Phase.IDLE);
             } else if (fire && phase == Phase.IDLE) {
                 // Sample the staged ball before selecting either its height or its speed.
-                lastBallHeight = sensor.readBallHeight();
+                lastBallColor = currentColor;
+                lastShotGreenThreshold = sensor.getPeakGreen();
+                lastBallHeight = sensor.classify(lastBallColor);
                 height.setPosition(lastBallHeight);
                 flywheel.selectBall(lastBallHeight);
                 enterPhase(Phase.PREPARING_SHOT);
@@ -113,6 +118,7 @@ final class ShotController {
      * @return measured flywheel velocity in ticks per second
      */
     double eject() {
+        sensor.sample();
         if (phase != Phase.EJECTING) {
             enterPhase(Phase.EJECTING);
         }
@@ -135,7 +141,12 @@ final class ShotController {
 
     /** @return normalized RGB from the most recent shot sample, or null before sampling */
     NormalizedRGBA getLastBallColor() {
-        return sensor.getLastColor();
+        return lastBallColor;
+    }
+
+    /** @return the green peak used to classify the last shot sample */
+    float getLastShotGreenThreshold() {
+        return lastShotGreenThreshold;
     }
 
     /** @return elapsed milliseconds in the current phase */
