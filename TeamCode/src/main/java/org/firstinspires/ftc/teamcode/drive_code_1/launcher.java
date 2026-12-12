@@ -6,13 +6,13 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class launcher {
-    public int LAUNCHER_TARGET_VELOCITY = 1350; //2678 RPM
-    public int LAUNCHER_MIN_VELOCITY = 1300; //2571 RPM
-    public int LAUNCHER_MAX_VELOCITY = 1400;
+    public int LAUNCHER_TARGET_VELOCITY = 1250; //2678 RPM
+    public int LAUNCHER_MIN_VELOCITY = 1200; //2571 RPM
+    public int LAUNCHER_MAX_VELOCITY = 1300;
     public double position_right = 0.5;
     public double position_left = 0.5;
     public double position_nectar = 0.39;
-    public double position_pollen = 0.3;
+    public double position_pollen = 0.28;
     public double position_disengaged = 0.5;
     private DcMotorEx launcher = null;
     private Servo rightLauncherServo = null;

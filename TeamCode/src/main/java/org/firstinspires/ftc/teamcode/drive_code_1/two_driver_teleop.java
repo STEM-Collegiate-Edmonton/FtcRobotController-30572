@@ -19,6 +19,16 @@ public class two_driver_teleop extends OpMode {
     boolean field_relative = true;
     boolean spin_up= false;
     ElapsedTime inputTimer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
+    ElapsedTime servoTimer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
+    public int SERVO_POSITION_DELAY_MS = 500; // Delay in ms to allow launcher servos to position before feeding
+
+    enum FireState {
+        IDLE,
+        ACCELERATING,
+        POSITIONING,
+        FIRING
+    }
+    FireState fireState = FireState.IDLE;
 
     @Override
     public void init() {
@@ -39,6 +49,7 @@ public class two_driver_teleop extends OpMode {
         telemetry.addLine("Two Driver Teleop V2.0.2");
         telemetry.update();
         inputTimer.reset();
+        servoTimer.reset();
     }
 
     @Override
@@ -113,24 +124,48 @@ public class two_driver_teleop extends OpMode {
         launcher.spin(spin_up || fire);
 
         if (fire) {
-            if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
-                //windmill.set_power(-1);
-                if (colour_sensor.guess_colour().equals("yellow")) {
-                    launcher.pollen();
-                }
-                else {
-                    launcher.nectar();
-                }
-                midtake.set_power(1);
+            switch (fireState) {
+                case IDLE:
+                    fireState = FireState.ACCELERATING;
+                    servoTimer.reset();
+                    break;
 
-                telemetry.addData("Status", "FIRING");
-            } else {
-                telemetry.addData("Status", "ACCELERATING");
-                //windmill.set_power(0);
-                midtake.set_power(0);
-                launcher.disengaged();
+                case ACCELERATING:
+                    midtake.set_power(0);
+                    launcher.disengaged();
+                    telemetry.addData("Status", "ACCELERATING");
+                    if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY) {
+                        fireState = FireState.POSITIONING;
+                        servoTimer.reset();
+                    }
+                    break;
+
+                case POSITIONING:
+                    if (colour_sensor.guess_colour().equals("yellow")) {
+                        launcher.pollen();
+                    } else {
+                        launcher.nectar();
+                    }
+                    midtake.set_power(0);
+                    telemetry.addData("Status", "SERVO POSITIONING");
+                    if (servoTimer.time() > SERVO_POSITION_DELAY_MS) {
+                        fireState = FireState.FIRING;
+                    }
+                    break;
+
+                case FIRING:
+                    if (colour_sensor.guess_colour().equals("yellow")) {
+                        launcher.pollen();
+                    } else {
+                        launcher.nectar();
+                    }
+                    midtake.set_power(1);
+                    telemetry.addData("Status", "FIRING");
+                    break;
             }
         } else {
+            fireState = FireState.IDLE;
+            servoTimer.reset();
             //windmill.set_power(0);
             midtake.set_power(0);
             launcher.disengaged();
