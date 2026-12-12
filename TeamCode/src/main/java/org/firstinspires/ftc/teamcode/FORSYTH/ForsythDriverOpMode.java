@@ -23,7 +23,7 @@ abstract class ForsythDriverOpMode extends OpMode {
         flywheel = new Flywheel(hardwareMap, tuning);
         height = new ShooterHeight(hardwareMap, tuning);
         shooter = new ShotController(flywheel, new Feeder(hardwareMap), height,
-                new BallColorSensor(hardwareMap, tuning), tuning);
+                new BallColorSensor(hardwareMap), tuning);
         telemetry.addLine("FORSYTH ready");
         showControls();
         telemetry.update();
@@ -64,14 +64,22 @@ abstract class ForsythDriverOpMode extends OpMode {
         telemetry.addData("Intake / Feeder", "%+.2f / %+.2f power",
                 intake.getPower(), shooter.getFeedPower());
         telemetry.addData("Shot phase", shooter.getPhase().name().replace('_', ' '));
-        if (shooter.getPhase() != ShotController.Phase.IDLE) {
+        if (shooter.getPhase() == ShotController.Phase.PREPARING_SHOT) {
+            telemetry.addData("Height settle", "%.0f / %.0f ms minimum",
+                    shooter.getPhaseMilliseconds(), shooter.getHeightSettleMilliseconds());
+        } else if (shooter.getPhase() == ShotController.Phase.HOLDING_HEIGHT) {
+            telemetry.addData("Post-feed hold", "%.0f / %.0f ms",
+                    shooter.getPhaseMilliseconds(), shooter.getPostFeedHoldMilliseconds());
+        } else if (shooter.getPhase() != ShotController.Phase.IDLE) {
             telemetry.addData("Phase time", "%.0f ms", shooter.getPhaseMilliseconds());
         }
         telemetry.addData("Shooter inputs", "Fire %s | Spin-up %s",
                 fireRequested ? "held" : "released", spinUp ? "on" : "off");
         boolean spinning = flywheel.getCommandedVelocity() != 0;
         String flywheelStatus = "Off";
-        if (spinning) {
+        if (flywheel.isIdling()) {
+            flywheelStatus = "Idle";
+        } else if (spinning) {
             flywheelStatus = flywheel.isReady(velocity) ? "Ready" : "Outside window";
         }
         telemetry.addData("Flywheel", "%s | %.0f measured / %d commanded ticks/s",

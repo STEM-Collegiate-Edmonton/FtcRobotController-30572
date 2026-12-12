@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.FORSYTH;
 
-/** Starting values for driver controls, ball detection, and shooter timing. */
+/** Starting values for driver controls, intake, and shooter settings. */
 final class RobotTuning {
     /** Forward power during an idle jog. Increasing it pulls balls harder. Decreasing it pulls more gently. */
     static final double INTAKE_IDLE_POWER = 0.25;
@@ -47,12 +47,6 @@ final class RobotTuning {
     /** Logical resting position when the height mechanism is disengaged. Increasing it moves both servos toward 1.0. Decreasing it moves them toward 0.0. */
     static final double DISENGAGED_HEIGHT = 0.50;
 
-    /** Green must exceed blue times this ratio for pollen. Increasing it makes pollen harder to detect when blue is present. Decreasing it accepts more blue. */
-    static final double GREEN_TO_BLUE_RATIO = 2.0;
-
-    /** Green must exceed red times this ratio for pollen. Increasing it makes pollen harder to detect when red is present. Decreasing it accepts more red. */
-    static final double GREEN_TO_RED_RATIO = 1.2;
-
     /** Gamepad 2 trigger travel required to select a manual height. Increasing it requires a deeper press. Decreasing it selects the height sooner. */
     static final double HEIGHT_TRIGGER_THRESHOLD = 0.5;
 
@@ -62,14 +56,20 @@ final class RobotTuning {
     /** Reverse power for clearing the feeder. Increasing it toward zero weakens reverse feeding. Decreasing it toward -1.0 strengthens reverse feeding. */
     static final double FEED_REVERSE_POWER = -1.0;
 
-    /** Minimum time to settle at the shot height, in ms. Increasing it gives the servos longer before feeding. Decreasing it allows feeding sooner if the flywheel is ready. */
+    /** Minimum time to settle at nectar height, in ms. Increasing it gives the servos longer before feeding. Decreasing it allows feeding sooner if the flywheel is ready. */
     static final double HEIGHT_SETTLE_MS = 200;
+
+    /** Minimum time to settle at pollen height, in ms. Increasing it gives the servos longer before feeding. Decreasing it allows feeding sooner if the flywheel is ready. */
+    static final double POLLEN_HEIGHT_SETTLE_MS = 350;
 
     /** Automatic feeder run time per shot, in ms. Increasing it gives the feeder longer to advance the ball. Decreasing it stops the feeder sooner. */
     static final double FEED_PULSE_MS = 200;
 
-    /** Time to hold height and flywheel command after feeding, in ms. Increasing it gives the ball longer to clear. Decreasing it allows the next height change sooner. */
+    /** Time to hold nectar height and speed after feeding, in ms. Increasing it gives the ball longer to clear. Decreasing it allows the next height change sooner. */
     static final double POST_FEED_HOLD_MS = 300;
+
+    /** Time to hold pollen height and speed after feeding, in ms. Increasing it gives the ball longer to clear. Decreasing it allows the next height change sooner. */
+    static final double POLLEN_POST_FEED_HOLD_MS = 600;
 
     /** Utility class containing only constants. */
     private RobotTuning() {
