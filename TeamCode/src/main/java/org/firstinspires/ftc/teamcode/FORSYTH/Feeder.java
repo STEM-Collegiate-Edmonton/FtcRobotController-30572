@@ -16,6 +16,8 @@ final class Feeder {
     Feeder(HardwareMap hardwareMap) {
         left = hardwareMap.get(CRServo.class, "leftMidtakeServo");
         right = hardwareMap.get(CRServo.class, "rightMidtakeServo");
+        left.setDirection(CRServo.Direction.REVERSE);
+        right.setDirection(CRServo.Direction.FORWARD);
         setPower(0);
     }
 

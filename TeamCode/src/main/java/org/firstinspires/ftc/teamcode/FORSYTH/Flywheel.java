@@ -19,6 +19,7 @@ final class Flywheel {
      */
     Flywheel(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, "launcher");
+        motor.setDirection(DcMotorEx.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         spin(false);

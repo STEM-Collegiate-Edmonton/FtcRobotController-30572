@@ -71,4 +71,14 @@ These three timings are initial estimates. Watch **Shot phase**, **Height**, and
 | `BallColorSensor` | REV Color Sensor V3 reading and classification | `colourSensor` |
 | `RobotTuning` | Shared tuning values | |
 
-Motor and servo types and directions are assumed to be configured for these commands. The IMU uses the existing logo-forward, USB-up hub orientation in `MecanumDrive.java`.
+Both FORSYTH OpModes set motor and servo directions at INIT to match the team's existing `drive_code_1/two_driver_teleop` subsystems.
+
+| Subsystem | Forward devices | Reversed devices |
+| --- | --- | --- |
+| Drivetrain | Front right, back left | Front left, back right |
+| Intake | Left intake servo | Intake motor, right intake servo |
+| Flywheel | | Launcher motor |
+| Feeder | Right midtake servo | Left midtake servo |
+| Shooter height | Right height servo | Left height servo |
+
+The intake motor receives the signed intake command and both intake servos receive its negative, matching the existing intake code. The feeder servos receive the same signed command as each other. The height servos receive the same logical position as each other. The IMU uses the existing logo-forward, USB-up hub orientation in `MecanumDrive.java`.

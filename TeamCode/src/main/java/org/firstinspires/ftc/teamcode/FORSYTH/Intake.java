@@ -19,6 +19,9 @@ final class Intake {
         motor = hardwareMap.get(DcMotor.class, "intake");
         left = hardwareMap.get(CRServo.class, "leftIntakeServo");
         right = hardwareMap.get(CRServo.class, "rightIntakeServo");
+        motor.setDirection(DcMotor.Direction.REVERSE);
+        left.setDirection(CRServo.Direction.FORWARD);
+        right.setDirection(CRServo.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         setPower(0);
     }

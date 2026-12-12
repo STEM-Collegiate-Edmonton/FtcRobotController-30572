@@ -38,6 +38,8 @@ final class ShooterHeight {
     ShooterHeight(HardwareMap hardwareMap) {
         left = hardwareMap.get(Servo.class, "leftLauncherServo");
         right = hardwareMap.get(Servo.class, "rightLauncherServo");
+        left.setDirection(Servo.Direction.REVERSE);
+        right.setDirection(Servo.Direction.FORWARD);
         setPosition(Position.DISENGAGED);
     }
 
