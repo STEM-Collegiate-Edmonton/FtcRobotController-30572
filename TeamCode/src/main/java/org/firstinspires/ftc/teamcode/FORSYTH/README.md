@@ -13,8 +13,8 @@ Select **FORSYTH Two Driver TeleOp**, **FORSYTH Single Driver TeleOp**, or **FOR
 | 2 | Hold B | Run the automatic shot sequence repeatedly. Release during preparation to cancel or during feeding to finish the current shot and stop cycling. |
 | 2 | Tap Y | Toggle flywheel spin-up between shots. |
 | 2 | D-pad left or right | Decrease or increase the flywheel target and readiness window by 50 ticks/s. Input during feeding or the hold has no effect. |
-| 2 | D-pad up or down | Run the feeder manually forward or reverse while automatic shooting is idle. Manual feeding directly runs the servos. |
-| 2 | Left or right trigger | Select pollen or nectar height while automatic shooting is idle. Releasing both selects pollen height. |
+| 2 | D-pad up or down | Run the feeder manually forward or reverse while no shot is active. Manual feeding overrides automatic staging. |
+| 2 | Left or right trigger | Select pollen or nectar height while automatic shooting is idle. Releasing both restores automatic height selection. |
 
 ## Single-driver controls
 
@@ -36,12 +36,12 @@ All three modes show their control reference at INIT and during play. Live statu
 
 ## Shot sequence
 
-1. With a ball staged under the sensor, hold the shoot control. The controller samples the sensor throughout the run and remembers the highest normalized red, green, and blue readings. At the start of each shot, it selects nectar if current red or blue exceeds **50% of the highest green seen so far** by default. Otherwise it selects pollen.
-2. The height servos move and the flywheel goes to the selected target. Feed begins once the settle time has elapsed and flywheel speed is within the readiness window for that ball.
+1. The controller samples the sensor throughout the run and remembers the highest normalized red, green, and blue readings. While idle, it switches to nectar if current red or blue exceeds both the minimum signal and **30% of the highest green seen so far**. Otherwise, it switches to pollen if green exceeds the minimum signal and is at least as strong as both other channels. An empty or inconclusive reading leaves the last confirmed profile selected. Before any positive reading, pollen is the default.
+2. Whenever no ball is confirmed, the feeder automatically advances at **Auto Stage Power**, even with shoot released. When the sensor confirms a ball, the feeder stops. Hold shoot to prepare the selected height and flywheel speed. The shot feeds at **Feed Forward Power** once the settle time has elapsed and the flywheel is within the readiness window for that ball.
 3. The feeder runs for one timed pulse. The selected height stays locked even after the ball leaves the sensor or flywheel speed dips.
 4. The feeder stops and the flywheel remains commanded at its target while the height stays locked for the post-feed hold. After the hold, a continued B press starts a fresh cycle when the flywheel recovers.
 
-An all-zero reading or a reading exactly at the nectar cutoff selects pollen when neither red nor blue exceeds the cutoff. Holding the shoot control can still cycle the feeder with an empty path. During play the idle height is pollen unless the driver manually selects nectar or holds eject. The OpMode Stop button stops the feeder, flywheel, intake, and drive and commands the height servos to disengage.
+During **Staging Ball**, the shooter keeps the remembered height. Holding shoot while staging starts flywheel spin-up. Releasing shoot before the shot feeds cancels preparation, and automatic staging continues if the sensor sees no ball. Once the shot feeds, height and speed stay locked through the hold. Eject reverses the feeder, and Stop turns it off.
 
 ## Tuning
 
@@ -57,20 +57,24 @@ Select **FORSYTH Tuning**, then press INIT and START. Drive, intake, shoot, and 
 
 In **Shooter**, adjust **Nectar Green Peak Fraction** in steps of 0.05. A lower fraction catches weaker red and blue readings. A higher fraction helps when pollen or background readings are being classified as nectar.
 
+**Ball Color Minimum Signal** starts at **0.01**. Raise it if empty readings change the remembered profile. Lower it if real balls give weak readings and the profile stays on the previous ball.
+
+In **Feeder**, **Auto Stage Power** starts at **0.50**. It can be set from **0.00** (disabled) to **1.00** in steps of **0.05**. This setting controls staging separately from the shot feed power.
+
 Test applied changes with the usual driver controls as you tune. Open **Show All Current Settings** from the main menu to copy the applied values by their Java constant names before pressing Stop. Then update the matching constants in `RobotTuning.java` and rebuild once. Live changes are scoped to the current run.
 
 The intake jog starts with a **500 ms pause**, then runs forward for **500 ms at 25% power**. The cycle repeats while the intake controls are released. Manual input takes over immediately and releasing it starts a fresh pause.
 
-The configured targets are **950 ticks/s for pollen** and **1450 ticks/s for nectar**. The readiness window extends **100 ticks/s below** and **50 ticks/s above** the selected target. The two-driver D-pad shifts both targets by the same amount, keeping the difference between them. Its flywheel spin-up toggle uses the pollen target until the first ball is sampled, then uses the most recently selected profile.
+The configured targets are **1350 ticks/s for pollen** and **1300 ticks/s for nectar**. The readiness window extends **25 ticks/s** on either side of the selected target. The two-driver D-pad shifts both targets by the same amount, keeping the difference between them. Its flywheel spin-up toggle uses the remembered profile.
 
-During play, the flywheel idles at half the lower of the two active targets, rounded up to a whole tick per second. With the configured 950 ticks/s pollen target, idle is **475 ticks/s**. Eject and Stop command zero speed.
+During play, the flywheel idles at half the lower of the two active targets, rounded up to a whole tick per second. With the configured 1300 ticks/s nectar target, idle is **650 ticks/s**. Eject and Stop command zero speed.
 
 | Setting | Initial value | What to check on the robot |
 | --- | ---: | --- |
 | `HEIGHT_SETTLE_MS` | 200 ms | Both height servos reach nectar height before the feeder starts. |
 | `POLLEN_HEIGHT_SETTLE_MS` | 350 ms | Both height servos reach pollen height before the feeder starts. |
-| `FEED_PULSE_MS` | 200 ms | The feeder advances one ball far enough for the flywheel to take it. Check with consecutive balls staged to avoid feeding two in one pulse. |
-| `POST_FEED_HOLD_MS` | 300 ms | Nectar clears the launcher before the height or flywheel command changes. |
+| `FEED_PULSE_MS` | 600 ms | The feeder advances one ball far enough for the flywheel to take it. Check with consecutive balls staged to avoid feeding two in one pulse. |
+| `POST_FEED_HOLD_MS` | 500 ms | Nectar clears the launcher before the height or flywheel command changes. |
 | `POLLEN_POST_FEED_HOLD_MS` | 600 ms | Pollen clears the launcher before the height or flywheel command changes or the next ball is classified. |
 
 Watch **Shot phase**, **Shooter height**, **Height settle**, and **Post-feed hold** on the Driver Station. Check a pollen shot, a nectar shot, and consecutive shots of different colors while holding the shoot control. Release the shoot control during a pollen feed to check that the launcher stays at pollen height for the full hold. The single-driver eject bumper still cancels immediately.

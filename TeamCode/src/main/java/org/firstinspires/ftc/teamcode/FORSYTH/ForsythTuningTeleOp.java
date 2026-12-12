@@ -13,8 +13,9 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
     private enum Menu {
         SHOOTER("Shooter", POLLEN_VELOCITY, POLLEN_HEIGHT, NECTAR_VELOCITY, NECTAR_HEIGHT,
                 DISENGAGED_HEIGHT, FLYWHEEL_BELOW_TARGET, FLYWHEEL_ABOVE_TARGET,
-                POLLEN_HEIGHT_SETTLE_MS, HEIGHT_SETTLE_MS, NECTAR_GREEN_PEAK_FRACTION),
-        FEEDER("Feeder", FEED_FORWARD_POWER, FEED_REVERSE_POWER, FEED_PULSE_MS,
+                POLLEN_HEIGHT_SETTLE_MS, HEIGHT_SETTLE_MS, NECTAR_GREEN_PEAK_FRACTION,
+                BALL_COLOR_MIN_SIGNAL),
+        FEEDER("Feeder", FEED_AUTO_STAGE_POWER, FEED_FORWARD_POWER, FEED_REVERSE_POWER, FEED_PULSE_MS,
                 POLLEN_POST_FEED_HOLD_MS, POST_FEED_HOLD_MS),
         INTAKE("Intake", INTAKE_IDLE_POWER, INTAKE_IDLE_PULSE_MS, INTAKE_IDLE_PAUSE_MS),
         DRIVE_TRAIN("Drive Train"),
@@ -56,7 +57,8 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
     /** Updates the menu, then runs the usual single-driver control loop. */
     @Override
     public void loop() {
-        boolean canApply = shooter.getPhase() == ShotController.Phase.IDLE
+        ShotController.Phase phase = shooter.getPhase();
+        boolean canApply = (phase == ShotController.Phase.IDLE || phase == ShotController.Phase.STAGING_BALL)
                 && !isFireRequested() && !gamepad1.right_bumper;
         updateMenu(canApply);
         showMenu(canApply);
@@ -66,7 +68,7 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
     /**
      * Handles one menu action. A draft becomes active only after confirmation.
      *
-     * @param canApply whether the shooter is idle and shoot and eject are released
+     * @param canApply whether no shot or eject is active
      */
     private void updateMenu(boolean canApply) {
         if (gamepad1.bWasPressed()) {

@@ -11,6 +11,8 @@ final class ShotController {
     enum Phase {
         /** Manual controls are available. */
         IDLE,
+        /** The feeder advances slowly while waiting for a confirmed ball. */
+        STAGING_BALL,
         /** Height and speed are selected while the servos settle and the flywheel reaches speed. */
         PREPARING_SHOT,
         /** The feeder is advancing the ball. */
@@ -29,6 +31,7 @@ final class ShotController {
     private final ElapsedTime phaseTimer = new ElapsedTime();
     private Phase phase = Phase.IDLE;
     private double feedPower;
+    private ShooterHeight.Position lastConfirmedHeight;
     private ShooterHeight.Position lastBallHeight;
     private NormalizedRGBA lastBallColor;
     private double lastShotNectarCutoff;
@@ -53,29 +56,40 @@ final class ShotController {
 
     /**
      * Advances the sequence and sends commands for this TeleOp loop.
-     * Releasing fire cancels preparation. Once feeding begins, the pulse and hold finish.
+     * Releasing fire cancels shot preparation. The feeder can still stage the next ball.
      *
      * @param fire whether the driver is requesting a shot
      * @param spinUp whether the driver wants the flywheel running between shots
+     * @param manualFeedActive whether the driver is overriding automatic staging
      * @param manualFeed requested feeder power when no automatic shot is active
-     * @param manualHeight requested height when no automatic shot is active
+     * @param manualHeight requested idle height, or null to use the remembered ball type
      * @return measured flywheel velocity used for this update, in ticks per second
      */
-    double update(boolean fire, boolean spinUp, double manualFeed,
+    double update(boolean fire, boolean spinUp, boolean manualFeedActive, double manualFeed,
                   ShooterHeight.Position manualHeight) {
         NormalizedRGBA currentColor = sensor.sample();
         advanceTimedPhases();
-        if (!isCommitted()) {
-            if (!fire && phase != Phase.IDLE) {
-                enterPhase(Phase.IDLE);
-            } else if (fire && phase == Phase.IDLE) {
-                // Sample the staged ball before selecting either its height or its speed.
+        if (!fire && phase == Phase.PREPARING_SHOT) {
+            enterPhase(Phase.IDLE);
+        }
+        if (phase == Phase.IDLE || phase == Phase.STAGING_BALL) {
+            ShooterHeight.Position detected = sensor.classify(currentColor);
+            if (detected != null) {
+                lastConfirmedHeight = detected;
+            }
+            flywheel.selectBall(getRememberedHeight());
+            if (fire && detected != null) {
                 lastBallColor = currentColor;
                 lastShotNectarCutoff = sensor.getNectarCutoff();
-                lastBallHeight = sensor.classify(lastBallColor);
+                lastBallHeight = detected;
                 height.setPosition(lastBallHeight);
-                flywheel.selectBall(lastBallHeight);
                 enterPhase(Phase.PREPARING_SHOT);
+            } else {
+                Phase nextPhase = detected == null && (fire || !manualFeedActive)
+                        ? Phase.STAGING_BALL : Phase.IDLE;
+                if (phase != nextPhase) {
+                    enterPhase(nextPhase);
+                }
             }
         }
 
@@ -90,8 +104,12 @@ final class ShotController {
 
         switch (phase) {
             case IDLE:
-                height.setPosition(manualHeight);
+                height.setPosition(manualHeight == null ? getRememberedHeight() : manualHeight);
                 feedPower = manualFeed;
+                break;
+            case STAGING_BALL:
+                height.setPosition(!fire && manualHeight != null ? manualHeight : getRememberedHeight());
+                feedPower = tuning.get(FEED_AUTO_STAGE_POWER);
                 break;
             case PREPARING_SHOT:
                 if (ready && phaseTimer.milliseconds() >= getHeightSettleMilliseconds()) {
@@ -134,9 +152,14 @@ final class ShotController {
         return feedPower;
     }
 
-    /** @return the height selected by the most recent shot sample, or null before sampling */
+    /** @return the height selected at the most recent detection for a shot, or null before one */
     ShooterHeight.Position getLastBallHeight() {
         return lastBallHeight;
+    }
+
+    /** @return the most recent positive ball type, or pollen before a positive reading */
+    ShooterHeight.Position getRememberedHeight() {
+        return lastConfirmedHeight == null ? ShooterHeight.Position.POLLEN : lastConfirmedHeight;
     }
 
     /** @return normalized RGB from the most recent shot sample, or null before sampling */

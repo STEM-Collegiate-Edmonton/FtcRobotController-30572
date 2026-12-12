@@ -30,6 +30,9 @@ final class BallColorSensor {
      */
     NormalizedRGBA sample() {
         NormalizedRGBA color = sensor.getNormalizedColors();
+        if (color == null) {
+            return null;
+        }
         peakRed = Math.max(peakRed, color.red);
         peakGreen = Math.max(peakGreen, color.green);
         peakBlue = Math.max(peakBlue, color.blue);
@@ -40,14 +43,21 @@ final class BallColorSensor {
      * Classifies a current sample using the green peak, including the sample just taken.
      *
      * @param color current reading returned by sample
-     * @return nectar if current red or blue exceeds the configured cutoff, otherwise pollen
+     * @return a confirmed ball type, or null for an empty or inconclusive reading
      */
     ShooterHeight.Position classify(NormalizedRGBA color) {
-        double cutoff = getNectarCutoff();
-        if (color.red > cutoff || color.blue > cutoff) {
+        if (color == null) {
+            return null;
+        }
+        double minimumSignal = tuning.get(LiveTuning.Setting.BALL_COLOR_MIN_SIGNAL);
+        double redOrBlue = Math.max(color.red, color.blue);
+        if (redOrBlue > minimumSignal && redOrBlue > getNectarCutoff()) {
             return ShooterHeight.Position.NECTAR;
         }
-        return ShooterHeight.Position.POLLEN;
+        if (color.green > minimumSignal && color.green >= redOrBlue) {
+            return ShooterHeight.Position.POLLEN;
+        }
+        return null;
     }
 
     /** @return fraction of the current green peak that red or blue must exceed */

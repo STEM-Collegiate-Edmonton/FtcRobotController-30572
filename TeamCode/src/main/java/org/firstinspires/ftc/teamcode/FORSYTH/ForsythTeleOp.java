@@ -38,14 +38,15 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
             manualFeed = tuning.get(FEED_REVERSE_POWER);
         }
 
-        ShooterHeight.Position manualHeight = ShooterHeight.Position.POLLEN;
+        ShooterHeight.Position manualHeight = null;
         if (gamepad2.left_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
             manualHeight = ShooterHeight.Position.POLLEN;
         } else if (gamepad2.right_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
             manualHeight = ShooterHeight.Position.NECTAR;
         }
 
-        double velocity = shooter.update(gamepad2.b, spinUp, manualFeed, manualHeight);
+        boolean manualFeedActive = gamepad2.dpad_up || gamepad2.dpad_down;
+        double velocity = shooter.update(gamepad2.b, spinUp, manualFeedActive, manualFeed, manualHeight);
         showStatus(fieldRelative, gamepad2.b, spinUp, velocity);
     }
 
@@ -71,6 +72,6 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         telemetry.addLine("=== DRIVER 2 | GAMEPAD 2 ===");
         telemetry.addLine("B hold to shoot | Y toggle flywheel spin-up");
         telemetry.addLine("D-pad up/down feeder | D-pad left/right flywheel speed");
-        telemetry.addLine("LT pollen height | RT nectar height | Release for pollen");
+        telemetry.addLine("LT pollen height | RT nectar height | Release for auto height");
     }
 }

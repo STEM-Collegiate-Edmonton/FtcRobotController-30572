@@ -26,7 +26,7 @@ public class ForsythSingleDriverTeleOp extends ForsythDriverOpMode {
         if (gamepad1.right_bumper) {
             velocity = shooter.eject();
         } else {
-            velocity = shooter.update(fire, false, 0, ShooterHeight.Position.POLLEN);
+            velocity = shooter.update(fire, false, false, 0, null);
         }
         showStatus(true, fire, false, velocity);
     }

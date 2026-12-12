@@ -90,14 +90,15 @@ abstract class ForsythDriverOpMode extends OpMode {
                 flywheel.getMaximum());
         telemetry.addData("Shooter height", "%s | %.2f", height.getPosition(),
                 height.getCommandedPosition());
+        telemetry.addData("Remembered ball type", shooter.getRememberedHeight());
         telemetry.addData("Run RGB peaks", "R %.3f G %.3f B %.3f",
                 colorSensor.getPeakRed(), colorSensor.getPeakGreen(), colorSensor.getPeakBlue());
         NormalizedRGBA color = shooter.getLastBallColor();
         // Display the shot sample without querying the sensor again.
         if (color == null) {
-            telemetry.addData("Last shot sample", "Waiting for first shot request");
+            telemetry.addData("Last shot sample", "Waiting for a confirmed ball");
         } else {
-            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f | Nectar cutoff %.3f",
+            telemetry.addData("Last shot sample", "Confirmed %s | R %.3f G %.3f B %.3f | Nectar cutoff %.3f",
                     shooter.getLastBallHeight(), color.red, color.green, color.blue,
                     shooter.getLastShotNectarCutoff());
         }
