@@ -7,18 +7,24 @@ import java.util.Locale;
 import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
 
 /** Tests live tuning values using the regular single-driver controls. */
-@TeleOp(name = "FORSYTH Tuning", group = "FORSYTH")
+@TeleOp(name = "MEET_2 Tuning", group = "MEET_2")
 public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
     /** Entries on the main menu and the settings shown under each subsystem. */
     private enum Menu {
         SHOOTER("Shooter", POLLEN_VELOCITY, POLLEN_HEIGHT, NECTAR_VELOCITY, NECTAR_HEIGHT,
-                DISENGAGED_HEIGHT, FLYWHEEL_BELOW_TARGET, FLYWHEEL_ABOVE_TARGET,
-                POLLEN_HEIGHT_SETTLE_MS, HEIGHT_SETTLE_MS, NECTAR_GREEN_PEAK_FRACTION,
-                BALL_COLOR_MIN_SIGNAL),
-        FEEDER("Feeder", FEED_AUTO_STAGE_POWER, FEED_FORWARD_POWER, FEED_REVERSE_POWER, FEED_PULSE_MS,
-                POLLEN_POST_FEED_HOLD_MS, POST_FEED_HOLD_MS),
-        INTAKE("Intake", INTAKE_IDLE_POWER, INTAKE_IDLE_PULSE_MS, INTAKE_IDLE_PAUSE_MS),
+                DISENGAGED_HEIGHT, FLYWHEEL_BELOW_TARGET, FLYWHEEL_ABOVE_TARGET, FLYWHEEL_READY_HOLD_MS,
+                FLYWHEEL_STEP, POLLEN_HEIGHT_SETTLE_MS, HEIGHT_SETTLE_MS, NECTAR_GREEN_PEAK_FRACTION,
+                BALL_COLOR_MIN_SIGNAL, HEIGHT_TRIGGER_THRESHOLD, SINGLE_DRIVER_TRIGGER_THRESHOLD),
+        FEEDER("Feeder", FEED_AUTO_STAGE_POWER, FEED_STAGED_DISTANCE_MM, BALL_COLOR_MAX_DISTANCE_MM, BALL_SIZE_SPLIT_MM,
+                BALL_SIZE_COLOR_BAND_MM, FEED_STAGE_PULSE_MS,
+                FEED_FORWARD_POWER, FEED_REVERSE_POWER, FEED_PULSE_MS, POLLEN_POST_FEED_HOLD_MS,
+                POST_FEED_HOLD_MS),
+        INTAKE("Intake", INTAKE_IDLE_POWER, INTAKE_IDLE_PULSE_MS, INTAKE_IDLE_PAUSE_MS,
+                INTAKE_FORWARD_POWER, INTAKE_REVERSE_POWER, INTAKE_REVERSE_DIVISOR),
         DRIVE_TRAIN("Drive Train"),
+        BLUE_DETECTION("Blue Detection", BLUE_GREEN_PEAK_FRACTION, BLUE_RED_RATIO),
+        EXPERIMENTAL_INTAKE("Experimental Intake", HIGH_IDLE_POWER, AGITATION_FORWARD_POWER,
+                AGITATION_REVERSE_POWER, AGITATION_REVERSE_MS),
         ALL_SETTINGS("Show All Current Settings");
 
         private final String label;
@@ -41,11 +47,28 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
         MAIN, SUBMENU, EDIT, REVIEW
     }
 
-    private static final Menu[] MENUS = Menu.values();
+    private static final Menu[] STANDARD_MENUS = {Menu.SHOOTER, Menu.FEEDER, Menu.INTAKE,
+            Menu.DRIVE_TRAIN, Menu.ALL_SETTINGS};
+    private static final Menu[] EXPERIMENTAL_MENUS = {Menu.SHOOTER, Menu.FEEDER, Menu.INTAKE,
+            Menu.DRIVE_TRAIN, Menu.BLUE_DETECTION, Menu.EXPERIMENTAL_INTAKE, Menu.ALL_SETTINGS};
     private static final LiveTuning.Setting[] SETTINGS = LiveTuning.Setting.values();
     private static final int SETTINGS_PER_PAGE = 6;
-    private static final int REVIEW_PAGES = (SETTINGS.length + SETTINGS_PER_PAGE - 1)
-            / SETTINGS_PER_PAGE;
+
+    /** @return the menu entries for the selected profile */
+    private Menu[] getMenus() {
+        return getTuningProfile() == LiveTuning.Profile.EXPERIMENTAL ? EXPERIMENTAL_MENUS : STANDARD_MENUS;
+    }
+
+    /** @return the number of settings shown in the review for this profile */
+    private int getSettingCount() {
+        return getTuningProfile() == LiveTuning.Profile.EXPERIMENTAL
+                ? SETTINGS.length : BLUE_GREEN_PEAK_FRACTION.ordinal();
+    }
+
+    /** @return the number of pages in the review screen */
+    private int getReviewPages() {
+        return (getSettingCount() + SETTINGS_PER_PAGE - 1) / SETTINGS_PER_PAGE;
+    }
 
     private Screen screen = Screen.MAIN;
     private int mainIndex;
@@ -53,6 +76,7 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
     private int reviewPage;
     private double originalValue;
     private double draftValue;
+    private boolean mainMenuIdleTogglePressed;
 
     /** Updates the menu, then runs the usual single-driver control loop. */
     @Override
@@ -71,8 +95,13 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
      * @param canApply whether no shot or eject is active
      */
     private void updateMenu(boolean canApply) {
+        mainMenuIdleTogglePressed = false;
         if (gamepad1.bWasPressed()) {
-            screen = screen == Screen.EDIT ? Screen.SUBMENU : Screen.MAIN;
+            if (screen == Screen.MAIN && getTuningProfile() == LiveTuning.Profile.EXPERIMENTAL) {
+                mainMenuIdleTogglePressed = true;
+            } else {
+                screen = screen == Screen.EDIT ? Screen.SUBMENU : Screen.MAIN;
+            }
             return;
         }
 
@@ -84,7 +113,8 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
             move = 1;
         }
 
-        Menu menu = MENUS[mainIndex];
+        Menu[] menus = getMenus();
+        Menu menu = menus[mainIndex];
         switch (screen) {
             case MAIN:
                 if (enter) {
@@ -92,7 +122,7 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
                     reviewPage = 0;
                     screen = menu == Menu.ALL_SETTINGS ? Screen.REVIEW : Screen.SUBMENU;
                 } else {
-                    mainIndex = Math.floorMod(mainIndex + move, MENUS.length);
+                    mainIndex = Math.floorMod(mainIndex + move, menus.length);
                 }
                 break;
             case SUBMENU:
@@ -117,9 +147,16 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
                 }
                 break;
             case REVIEW:
-                reviewPage = Math.max(0, Math.min(REVIEW_PAGES - 1, reviewPage + move));
+                reviewPage = Math.max(0, Math.min(getReviewPages() - 1, reviewPage + move));
                 break;
         }
+    }
+
+    /** @return whether either controller requested the idle toggle during experimental tuning */
+    @Override
+    boolean idleToggleWasPressed() {
+        boolean gamepad2TogglePressed = gamepad2.bWasPressed();
+        return mainMenuIdleTogglePressed || gamepad2TogglePressed;
     }
 
     /**
@@ -128,14 +165,18 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
      * @param canApply whether pressing A can apply the current draft
      */
     private void showMenu(boolean canApply) {
-        Menu menu = MENUS[mainIndex];
+        Menu[] menus = getMenus();
+        Menu menu = menus[mainIndex];
         switch (screen) {
             case MAIN:
                 telemetry.addLine("== TUNING MENU ==");
-                for (int index = 0; index < MENUS.length; index++) {
-                    telemetry.addLine((index == mainIndex ? "> " : "  ") + MENUS[index].label);
+                for (int index = 0; index < menus.length; index++) {
+                    telemetry.addLine((index == mainIndex ? "> " : "  ") + menus[index].label);
                 }
                 telemetry.addLine("D-pad up/down to select | A to enter");
+                if (getTuningProfile() == LiveTuning.Profile.EXPERIMENTAL) {
+                    telemetry.addLine("B toggles idle intake");
+                }
                 break;
             case SUBMENU:
                 telemetry.addLine("== " + menu.label.toUpperCase(Locale.ROOT) + " ==");
@@ -166,9 +207,9 @@ public class ForsythTuningTeleOp extends ForsythSingleDriverTeleOp {
             case REVIEW:
                 telemetry.addLine("== SHOW ALL CURRENT SETTINGS ==");
                 telemetry.addData("Copy values before stopping", "Page %d of %d",
-                        reviewPage + 1, REVIEW_PAGES);
+                        reviewPage + 1, getReviewPages());
                 int first = reviewPage * SETTINGS_PER_PAGE;
-                int end = Math.min(first + SETTINGS_PER_PAGE, SETTINGS.length);
+                int end = Math.min(first + SETTINGS_PER_PAGE, getSettingCount());
                 for (int index = first; index < end; index++) {
                     LiveTuning.Setting entry = SETTINGS[index];
                     telemetry.addData(entry.name(), formatValue(entry, tuning.get(entry)));

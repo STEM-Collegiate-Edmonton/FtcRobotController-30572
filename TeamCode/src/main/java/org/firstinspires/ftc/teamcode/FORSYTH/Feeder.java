@@ -9,7 +9,7 @@ final class Feeder {
     private final CRServo right;
 
     /**
-     * Connects to the configured midtake servos and stops them.
+     * Connects to the midtake servos. Power commands are first sent after START.
      *
      * @param hardwareMap robot hardware configuration
      */
@@ -18,7 +18,6 @@ final class Feeder {
         right = hardwareMap.get(CRServo.class, "rightMidtakeServo");
         left.setDirection(CRServo.Direction.REVERSE);
         right.setDirection(CRServo.Direction.FORWARD);
-        setPower(0);
     }
 
     /**

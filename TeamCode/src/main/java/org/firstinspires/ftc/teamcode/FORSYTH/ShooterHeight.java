@@ -35,7 +35,7 @@ final class ShooterHeight {
     private double commandedPosition;
 
     /**
-     * Connects to the configured height servos and sets their resting position.
+     * Connects to the height servos. Position commands are first sent after START.
      *
      * @param hardwareMap robot hardware configuration
      * @param tuning active tuning values for this OpMode
@@ -46,7 +46,6 @@ final class ShooterHeight {
         right = hardwareMap.get(Servo.class, "rightLauncherServo");
         left.setDirection(Servo.Direction.REVERSE);
         right.setDirection(Servo.Direction.FORWARD);
-        setPosition(Position.DISENGAGED);
     }
 
     /**

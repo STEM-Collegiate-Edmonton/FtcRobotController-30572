@@ -14,11 +14,13 @@ final class Intake {
     private final CRServo right;
     private final LiveTuning tuning;
     private final ElapsedTime idleTimer = new ElapsedTime();
+    private final ElapsedTime agitationTimer = new ElapsedTime();
+    private boolean agitating;
     private boolean startIdleCycle = true;
     private double power;
 
     /**
-     * Connects to the configured intake devices and stops them.
+     * Connects to the intake devices and stops the DC motor. Servo power is first sent after START.
      *
      * @param hardwareMap robot hardware configuration
      * @param tuning active tuning values for this OpMode
@@ -32,7 +34,7 @@ final class Intake {
         left.setDirection(CRServo.Direction.FORWARD);
         right.setDirection(CRServo.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        setPower(0);
+        motor.setPower(0);
     }
 
     /**
@@ -42,6 +44,7 @@ final class Intake {
      * @param manualPower signed command to apply while manual control is active
      */
     void update(boolean manualActive, double manualPower) {
+        agitating = false;
         if (manualActive) {
             startIdleCycle = true;
             setPower(manualPower);
@@ -57,6 +60,37 @@ final class Intake {
         double cycleLength = pulse + pause;
         boolean jogging = pulse > 0 && idleTimer.milliseconds() % cycleLength >= pause;
         setPower(jogging ? tuning.get(INTAKE_IDLE_POWER) : 0);
+    }
+
+    /**
+     * Runs high-throughput automatic intake control. Agitation drives only the DC motor.
+     *
+     * @param shooting whether the driver is holding the shoot control
+     * @param continuousIdle whether to use continuous idle between shots
+     */
+    void updateHighThroughput(boolean shooting, boolean continuousIdle) {
+        if (!shooting && !continuousIdle) {
+            update(false, 0);
+            return;
+        }
+        startIdleCycle = true;
+        if (!shooting) {
+            agitating = false;
+            setPower(tuning.get(HIGH_IDLE_POWER));
+            return;
+        }
+        if (!agitating) {
+            agitationTimer.reset();
+            agitating = true;
+        }
+        double reverseMilliseconds = tuning.get(AGITATION_REVERSE_MS);
+        double forwardMilliseconds = 3 * reverseMilliseconds;
+        boolean forward = agitationTimer.milliseconds() % (forwardMilliseconds + reverseMilliseconds)
+                < forwardMilliseconds;
+        power = forward ? tuning.get(AGITATION_FORWARD_POWER) : -tuning.get(AGITATION_REVERSE_POWER);
+        motor.setPower(power);
+        left.setPower(0);
+        right.setPower(0);
     }
 
     /** @return the most recent signed intake power command */

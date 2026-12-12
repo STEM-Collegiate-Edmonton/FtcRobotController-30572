@@ -11,8 +11,10 @@ final class ShotController {
     enum Phase {
         /** Manual controls are available. */
         IDLE,
-        /** The feeder advances slowly while waiting for a confirmed ball. */
+        /** The feeder advances slowly while waiting for a staged ball. */
         STAGING_BALL,
+        /** The feeder briefly advances the newly detected ball into its shooting position. */
+        SEATING_BALL,
         /** Height and speed are selected while the servos settle and the flywheel reaches speed. */
         PREPARING_SHOT,
         /** The feeder is advancing the ball. */
@@ -30,10 +32,17 @@ final class ShotController {
     private final LiveTuning tuning;
     private final ElapsedTime phaseTimer = new ElapsedTime();
     private Phase phase = Phase.IDLE;
+    private double readySinceMilliseconds = -1;
     private double feedPower;
+    private boolean ballSeated;
+    private boolean stagedColorConfirmed;
+    private NormalizedRGBA stagedColor;
+    private double closestStagedDistance = Double.POSITIVE_INFINITY;
+    private ShooterHeight.Position stagedColorType;
     private ShooterHeight.Position lastConfirmedHeight;
     private ShooterHeight.Position lastBallHeight;
     private NormalizedRGBA lastBallColor;
+    private boolean lastShotUsedRememberedHeight;
     private double lastShotNectarCutoff;
 
     /**
@@ -72,27 +81,26 @@ final class ShotController {
         if (!fire && phase == Phase.PREPARING_SHOT) {
             enterPhase(Phase.IDLE);
         }
-        if (phase == Phase.IDLE || phase == Phase.STAGING_BALL) {
-            ShooterHeight.Position detected = sensor.classify(currentColor);
-            if (detected != null) {
-                lastConfirmedHeight = detected;
-            }
-            flywheel.selectBall(getRememberedHeight());
-            if (fire && detected != null) {
-                lastBallColor = currentColor;
-                lastShotNectarCutoff = sensor.getNectarCutoff();
-                lastBallHeight = detected;
-                height.setPosition(lastBallHeight);
-                enterPhase(Phase.PREPARING_SHOT);
-            } else {
-                Phase nextPhase = detected == null && (fire || !manualFeedActive)
-                        ? Phase.STAGING_BALL : Phase.IDLE;
-                if (phase != nextPhase) {
-                    enterPhase(nextPhase);
+        if (phase == Phase.IDLE || phase == Phase.STAGING_BALL || phase == Phase.SEATING_BALL) {
+            if (manualFeedActive && !fire) {
+                ballSeated = false;
+                if (phase != Phase.IDLE) {
+                    enterPhase(Phase.IDLE);
                 }
+            } else {
+                updateStaging(currentColor, fire);
+            }
+        } else if (phase == Phase.PREPARING_SHOT && lastShotUsedRememberedHeight) {
+            ShooterHeight.Position detected = sensor.classify(currentColor);
+            if (detected != null && sensor.canUseColor(sensor.readDistance())) {
+                lastConfirmedHeight = detected;
+                stagedColor = currentColor;
+                stagedColorConfirmed = true;
+                prepareShot(currentColor, false);
             }
         }
 
+        int previousVelocityCommand = flywheel.getCommandedVelocity();
         if (spinUp || fire || isCommitted()) {
             flywheel.spin(true);
         } else {
@@ -108,11 +116,22 @@ final class ShotController {
                 feedPower = manualFeed;
                 break;
             case STAGING_BALL:
+            case SEATING_BALL:
                 height.setPosition(!fire && manualHeight != null ? manualHeight : getRememberedHeight());
                 feedPower = tuning.get(FEED_AUTO_STAGE_POWER);
                 break;
             case PREPARING_SHOT:
-                if (ready && phaseTimer.milliseconds() >= getHeightSettleMilliseconds()) {
+                double elapsedMilliseconds = phaseTimer.milliseconds();
+                if (!ready) {
+                    readySinceMilliseconds = -1;
+                } else if (readySinceMilliseconds < 0
+                        || previousVelocityCommand != flywheel.getCommandedVelocity()) {
+                    readySinceMilliseconds = elapsedMilliseconds;
+                }
+                double readyMilliseconds = elapsedMilliseconds - readySinceMilliseconds;
+                if (ready && readyMilliseconds >= getFlywheelReadyHoldMilliseconds()
+                        && elapsedMilliseconds >= getHeightSettleMilliseconds()) {
+                    ballSeated = false;
                     enterPhase(Phase.FEEDING);
                     feedPower = tuning.get(FEED_FORWARD_POWER);
                 }
@@ -130,6 +149,80 @@ final class ShotController {
     }
 
     /**
+     * Runs a single seating pulse and remembers the ball even if it moves past the sensor.
+     *
+     * @param color latest RGB reading
+     * @param fire whether the driver wants to shoot as soon as the ball is seated
+     */
+    private void updateStaging(NormalizedRGBA color, boolean fire) {
+        boolean samplingDistance = !ballSeated || phase == Phase.SEATING_BALL;
+        double distance = samplingDistance ? sensor.readDistance() : Double.NaN;
+        boolean close = sensor.isStagedDistance(distance);
+        ShooterHeight.Position detected = sensor.canUseColor(distance) ? sensor.classify(color) : null;
+        if (!ballSeated && (close || detected != null)) {
+            ballSeated = true;
+            stagedColor = color;
+            stagedColorConfirmed = false;
+            stagedColorType = null;
+            closestStagedDistance = Double.POSITIVE_INFINITY;
+            if (tuning.get(FEED_STAGE_PULSE_MS) > 0) {
+                enterPhase(Phase.SEATING_BALL);
+            }
+        }
+        if (ballSeated) {
+            if (close) {
+                closestStagedDistance = Math.min(closestStagedDistance, distance);
+            }
+            if (detected != null && (stagedColorType == null
+                    || (stagedColorType == ShooterHeight.Position.POLLEN
+                    && detected == ShooterHeight.Position.NECTAR))) {
+                stagedColor = color;
+                stagedColorType = detected;
+            }
+            ShooterHeight.Position sizeType = sensor.classifySize(closestStagedDistance);
+            ShooterHeight.Position stagedType = stagedColorType;
+            if (stagedType == null || sizeType == ShooterHeight.Position.NECTAR) {
+                stagedType = sizeType;
+            }
+            stagedColorConfirmed = stagedType != null;
+            if (stagedColorConfirmed) {
+                lastConfirmedHeight = stagedType;
+            }
+        }
+        flywheel.selectBall(getRememberedHeight());
+        if (phase == Phase.SEATING_BALL) {
+            if (phaseTimer.milliseconds() < tuning.get(FEED_STAGE_PULSE_MS)) {
+                return;
+            }
+            enterPhase(Phase.IDLE);
+        }
+        if (fire && ballSeated) {
+            prepareShot(stagedColor, !stagedColorConfirmed);
+        } else {
+            Phase nextPhase = ballSeated ? Phase.IDLE : Phase.STAGING_BALL;
+            if (phase != nextPhase) {
+                enterPhase(nextPhase);
+            }
+        }
+    }
+
+    /**
+     * Locks the staged profile and starts the height and speed waits.
+     *
+     * @param color RGB reading associated with the staged ball
+     * @param usedRememberedHeight whether the color reading was inconclusive
+     */
+    private void prepareShot(NormalizedRGBA color, boolean usedRememberedHeight) {
+        lastBallColor = color;
+        lastShotNectarCutoff = sensor.getNectarCutoff();
+        lastShotUsedRememberedHeight = usedRememberedHeight;
+        lastBallHeight = getRememberedHeight();
+        height.setPosition(lastBallHeight);
+        flywheel.selectBall(lastBallHeight);
+        enterPhase(Phase.PREPARING_SHOT);
+    }
+
+    /**
      * Immediately cancels the shot, disengages the height, and reverses the feeder.
      * Call every loop while the driver holds the eject control.
      *
@@ -137,6 +230,7 @@ final class ShotController {
      */
     double eject() {
         sensor.sample();
+        ballSeated = false;
         if (phase != Phase.EJECTING) {
             enterPhase(Phase.EJECTING);
         }
@@ -167,6 +261,11 @@ final class ShotController {
         return lastBallColor;
     }
 
+    /** @return whether proximity confirmed the last shot while its color was inconclusive */
+    boolean didLastShotUseRememberedHeight() {
+        return lastShotUsedRememberedHeight;
+    }
+
     /** @return the nectar cutoff used to classify the last shot sample */
     double getLastShotNectarCutoff() {
         return lastShotNectarCutoff;
@@ -175,6 +274,11 @@ final class ShotController {
     /** @return elapsed milliseconds in the current phase */
     double getPhaseMilliseconds() {
         return phaseTimer.milliseconds();
+    }
+
+    /** @return the closest gap measured for the most recently staged ball, in mm */
+    double getClosestStagedDistance() {
+        return closestStagedDistance;
     }
 
     /** @return minimum settling time for the latched ball color, in milliseconds */
@@ -187,6 +291,16 @@ final class ShotController {
     double getPostFeedHoldMilliseconds() {
         return tuning.get(lastBallHeight == ShooterHeight.Position.POLLEN
                 ? POLLEN_POST_FEED_HOLD_MS : POST_FEED_HOLD_MS);
+    }
+
+    /** @return how long the flywheel has continuously measured within its ready window this shot */
+    double getFlywheelReadyMilliseconds() {
+        return readySinceMilliseconds < 0 ? 0 : phaseTimer.milliseconds() - readySinceMilliseconds;
+    }
+
+    /** @return required time in the ready speed window before feeding, in milliseconds */
+    double getFlywheelReadyHoldMilliseconds() {
+        return tuning.get(FLYWHEEL_READY_HOLD_MS);
     }
 
     /** Stops the feeder at the end of its pulse and times the hold from that transition. */
@@ -218,12 +332,14 @@ final class ShotController {
      */
     private void enterPhase(Phase nextPhase) {
         phase = nextPhase;
+        readySinceMilliseconds = -1;
         phaseTimer.reset();
     }
 
     /** Stops automatic operation immediately and returns the launcher to its resting height. */
     void stop() {
         enterPhase(Phase.IDLE);
+        ballSeated = false;
         feedPower = 0;
         feeder.setPower(feedPower);
         flywheel.spin(false);

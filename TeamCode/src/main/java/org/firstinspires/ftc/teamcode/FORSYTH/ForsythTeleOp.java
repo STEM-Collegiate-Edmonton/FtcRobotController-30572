@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
 
 /** Two-driver TeleOp with a timed, color-selected shooting sequence. */
-@TeleOp(name = "FORSYTH Two Driver TeleOp", group = "FORSYTH")
+@TeleOp(name = "MEET_2 Two Driver TeleOp", group = "MEET_2")
 public class ForsythTeleOp extends ForsythDriverOpMode {
     private boolean fieldRelative = true;
     private boolean driveModeComboWasHeld;
@@ -17,17 +17,17 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         updateDriveMode();
         boolean manualIntake = gamepad1.right_trigger > 0 || gamepad1.left_trigger > 0;
         double intakePower = gamepad1.right_trigger
-                - gamepad1.left_trigger / RobotTuning.INTAKE_REVERSE_DIVISOR;
-        driveAndIntake(fieldRelative, manualIntake, intakePower);
+                - gamepad1.left_trigger / tuning.get(INTAKE_REVERSE_DIVISOR);
+        driveAndIntake(fieldRelative, manualIntake, intakePower, gamepad2.b);
 
         if (gamepad2.yWasPressed()) {
             spinUp = !spinUp;
         }
         if (!shooter.isCommitted()) {
             if (gamepad2.dpadLeftWasPressed()) {
-                flywheel.adjustTarget(-RobotTuning.FLYWHEEL_STEP);
+                flywheel.adjustTarget(-(int) tuning.get(FLYWHEEL_STEP));
             } else if (gamepad2.dpadRightWasPressed()) {
-                flywheel.adjustTarget(RobotTuning.FLYWHEEL_STEP);
+                flywheel.adjustTarget((int) tuning.get(FLYWHEEL_STEP));
             }
         }
 
@@ -39,9 +39,9 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         }
 
         ShooterHeight.Position manualHeight = null;
-        if (gamepad2.left_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
+        if (gamepad2.left_trigger > tuning.get(HEIGHT_TRIGGER_THRESHOLD)) {
             manualHeight = ShooterHeight.Position.POLLEN;
-        } else if (gamepad2.right_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
+        } else if (gamepad2.right_trigger > tuning.get(HEIGHT_TRIGGER_THRESHOLD)) {
             manualHeight = ShooterHeight.Position.NECTAR;
         }
 
@@ -68,7 +68,9 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         telemetry.addLine("=== DRIVER 1 | GAMEPAD 1 ===");
         telemetry.addLine("Left stick drive/strafe | Right stick rotate");
         telemetry.addLine("RT intake | LT reverse | RB+X drive mode | LB+X reset yaw");
-        telemetry.addLine("Release intake triggers to jog");
+        telemetry.addLine(getTuningProfile() == LiveTuning.Profile.EXPERIMENTAL
+                ? "Gamepad 1 B toggles continuous idle and idle jog"
+                : "Release intake triggers to jog");
         telemetry.addLine("=== DRIVER 2 | GAMEPAD 2 ===");
         telemetry.addLine("B hold to shoot | Y toggle flywheel spin-up");
         telemetry.addLine("D-pad up/down feeder | D-pad left/right flywheel speed");
