@@ -24,7 +24,7 @@ final class RobotTuning {
     static final double INTAKE_REVERSE_POWER = -1.0;
 
     /** Pollen flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
-    static final int POLLEN_VELOCITY = 1450;
+    static final int POLLEN_VELOCITY = 950;
 
     /** Nectar flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
     static final int NECTAR_VELOCITY = 1450;
