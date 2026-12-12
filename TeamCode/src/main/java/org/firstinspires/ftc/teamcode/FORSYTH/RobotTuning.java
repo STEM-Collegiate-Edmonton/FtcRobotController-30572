@@ -24,16 +24,16 @@ final class RobotTuning {
     static final double INTAKE_REVERSE_POWER = -1.0;
 
     /** Pollen flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
-    static final int POLLEN_VELOCITY = 950;
+    static final int POLLEN_VELOCITY = 1350;
 
     /** Nectar flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
     static final int NECTAR_VELOCITY = 1450;
 
     /** Allowed underspeed in ticks/s. Increasing it lets the feeder start further below the selected target. Decreasing it requires more speed. */
-    static final int FLYWHEEL_BELOW_TARGET = 100;
+    static final int FLYWHEEL_BELOW_TARGET = 25;
 
     /** Allowed overspeed in ticks/s. Increasing it accepts more speed above the selected target. Decreasing it rejects more overspeed. */
-    static final int FLYWHEEL_ABOVE_TARGET = 50;
+    static final int FLYWHEEL_ABOVE_TARGET = 25;
 
     /** Change to the target and both speed limits per D-pad tap, in encoder ticks/s. Increasing it gives bigger adjustments. Decreasing it gives finer adjustments. */
     static final int FLYWHEEL_STEP = 50;
@@ -63,7 +63,7 @@ final class RobotTuning {
     static final double POLLEN_HEIGHT_SETTLE_MS = 350;
 
     /** Automatic feeder run time per shot, in ms. Increasing it gives the feeder longer to advance the ball. Decreasing it stops the feeder sooner. */
-    static final double FEED_PULSE_MS = 200;
+    static final double FEED_PULSE_MS = 600;
 
     /** Time to hold nectar height and speed after feeding, in ms. Increasing it gives the ball longer to clear. Decreasing it allows the next height change sooner. */
     static final double POST_FEED_HOLD_MS = 300;
