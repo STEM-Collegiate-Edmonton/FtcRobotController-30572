@@ -1,0 +1,107 @@
+package org.firstinspires.ftc.teamcode.FORSYTH;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.NormalizedRGBA;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
+/** Common hardware lifecycle and Driver Station display for the FORSYTH TeleOps. */
+abstract class ForsythDriverOpMode extends OpMode {
+    MecanumDrive drivetrain;
+    Flywheel flywheel;
+    ShotController shooter;
+    private Intake intake;
+    private ShooterHeight height;
+
+    /** Connects to the robot and displays the controls when the driver presses INIT. */
+    @Override
+    public final void init() {
+        drivetrain = new MecanumDrive(hardwareMap);
+        intake = new Intake(hardwareMap);
+        flywheel = new Flywheel(hardwareMap);
+        height = new ShooterHeight(hardwareMap);
+        shooter = new ShotController(flywheel, new Feeder(hardwareMap), height,
+                new BallColorSensor(hardwareMap));
+        telemetry.addLine("FORSYTH ready");
+        showControls();
+        telemetry.update();
+    }
+
+    /** Adds the controls for this OpMode to the Driver Station display. */
+    abstract void showControls();
+
+    /**
+     * Applies the stick inputs and the caller's chosen intake power.
+     *
+     * @param fieldRelative whether to drive relative to the reset yaw
+     * @param intakePower signed command for the intake
+     */
+    final void driveAndIntake(boolean fieldRelative, double intakePower) {
+        drivetrain.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x,
+                fieldRelative);
+        intake.setPower(intakePower);
+    }
+
+    /**
+     * Displays the live drive and shooter state followed by the control reference.
+     *
+     * @param fieldRelative active drive mode
+     * @param intakePower signed intake command
+     * @param fireRequested whether the driver is pressing the shoot control
+     * @param spinUp whether the flywheel spin-up toggle is enabled
+     * @param velocity measured flywheel velocity in encoder ticks per second
+     */
+    final void showStatus(boolean fieldRelative, double intakePower, boolean fireRequested,
+                          boolean spinUp, double velocity) {
+        telemetry.addLine("=== ROBOT STATUS ===");
+        telemetry.addData("Drive", "%s | yaw %+.0f deg",
+                fieldRelative ? "Field relative" : "Robot relative",
+                drivetrain.getHeading(AngleUnit.DEGREES));
+        telemetry.addData("Drive input", "Fwd %+.2f | Strafe %+.2f | Turn %+.2f",
+                -gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
+        telemetry.addData("Intake / Feeder", "%+.2f / %+.2f power",
+                intakePower, shooter.getFeedPower());
+        telemetry.addData("Shot phase", shooter.getPhase().name().replace('_', ' '));
+        if (shooter.getPhase() != ShotController.Phase.IDLE) {
+            telemetry.addData("Phase time", "%.0f ms", shooter.getPhaseMilliseconds());
+        }
+        telemetry.addData("Shooter inputs", "Fire %s | Spin-up %s",
+                fireRequested ? "held" : "released", spinUp ? "on" : "off");
+        boolean spinning = flywheel.getCommandedVelocity() != 0;
+        String flywheelStatus = "Off";
+        if (spinning) {
+            flywheelStatus = flywheel.isReady(velocity) ? "Ready" : "Outside window";
+        }
+        telemetry.addData("Flywheel", "%s | %.0f measured / %d commanded ticks/s",
+                flywheelStatus, velocity, flywheel.getCommandedVelocity());
+        telemetry.addData("Flywheel settings", "%d target | %d–%d ready ticks/s",
+                flywheel.getTarget(), flywheel.getMinimum(), flywheel.getMaximum());
+        telemetry.addData("Shooter height", height.getPosition());
+        NormalizedRGBA color = shooter.getLastBallColor();
+        // Display the shot sample without querying the sensor again.
+        if (color == null) {
+            telemetry.addData("Last shot sample", "Waiting for first color reading");
+        } else {
+            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f",
+                    shooter.getLastBallHeight(), color.red, color.green, color.blue);
+        }
+        showControls();
+        telemetry.update();
+    }
+
+    /** Stops powered mechanisms immediately when the Driver Station stops this OpMode. */
+    @Override
+    public final void stop() {
+        if (shooter != null) {
+            shooter.stop();
+        } else if (flywheel != null) {
+            flywheel.spin(false);
+        }
+        if (intake != null) {
+            intake.setPower(0);
+        }
+        if (drivetrain != null) {
+            drivetrain.stop();
+        }
+    }
+}

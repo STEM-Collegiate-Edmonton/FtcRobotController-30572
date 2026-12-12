@@ -1,0 +1,41 @@
+package org.firstinspires.ftc.teamcode.FORSYTH;
+
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+/** Field-relative TeleOp for a single driver using gamepad 1. */
+@TeleOp(name = "FORSYTH Single Driver TeleOp", group = "FORSYTH")
+public class ForsythSingleDriverTeleOp extends ForsythDriverOpMode {
+    /** Reads gamepad 1 and gives eject controls priority over their forward counterparts. */
+    @Override
+    public void loop() {
+        if (gamepad1.yWasPressed()) {
+            drivetrain.resetHeading();
+        }
+
+        double intakePower = RobotTuning.INTAKE_IDLE_POWER;
+        if (gamepad1.left_bumper) {
+            intakePower = RobotTuning.INTAKE_REVERSE_POWER;
+        } else if (gamepad1.left_trigger > RobotTuning.SINGLE_DRIVER_TRIGGER_THRESHOLD) {
+            intakePower = RobotTuning.INTAKE_FORWARD_POWER;
+        }
+        driveAndIntake(true, intakePower);
+
+        boolean fire = gamepad1.right_trigger > RobotTuning.SINGLE_DRIVER_TRIGGER_THRESHOLD;
+        double velocity;
+        if (gamepad1.right_bumper) {
+            velocity = shooter.eject();
+        } else {
+            velocity = shooter.update(fire, false, 0, ShooterHeight.Position.DISENGAGED);
+        }
+        showStatus(true, intakePower, fire, false, velocity);
+    }
+
+    /** Lists single-driver bindings on the Driver Station. */
+    @Override
+    void showControls() {
+        telemetry.addLine("=== GAMEPAD 1 ===");
+        telemetry.addLine("Left stick drive/strafe | Right stick rotate | Y reset yaw");
+        telemetry.addLine("LT full intake | LB reverse intake | Neither idle");
+        telemetry.addLine("RT auto shoot | RB hold to cancel and reverse feeder");
+    }
+}
