@@ -13,6 +13,7 @@ abstract class ForsythDriverOpMode extends OpMode {
     LiveTuning tuning;
     private Intake intake;
     private ShooterHeight height;
+    private BallColorSensor colorSensor;
 
     /** Connects to the robot and displays the controls when the driver presses INIT. */
     @Override
@@ -22,8 +23,8 @@ abstract class ForsythDriverOpMode extends OpMode {
         intake = new Intake(hardwareMap, tuning);
         flywheel = new Flywheel(hardwareMap, tuning);
         height = new ShooterHeight(hardwareMap, tuning);
-        shooter = new ShotController(flywheel, new Feeder(hardwareMap), height,
-                new BallColorSensor(hardwareMap, tuning), tuning);
+        colorSensor = new BallColorSensor(hardwareMap);
+        shooter = new ShotController(flywheel, new Feeder(hardwareMap), height, colorSensor, tuning);
         telemetry.addLine("FORSYTH ready");
         showControls();
         telemetry.update();
@@ -64,14 +65,22 @@ abstract class ForsythDriverOpMode extends OpMode {
         telemetry.addData("Intake / Feeder", "%+.2f / %+.2f power",
                 intake.getPower(), shooter.getFeedPower());
         telemetry.addData("Shot phase", shooter.getPhase().name().replace('_', ' '));
-        if (shooter.getPhase() != ShotController.Phase.IDLE) {
+        if (shooter.getPhase() == ShotController.Phase.PREPARING_SHOT) {
+            telemetry.addData("Height settle", "%.0f / %.0f ms minimum",
+                    shooter.getPhaseMilliseconds(), shooter.getHeightSettleMilliseconds());
+        } else if (shooter.getPhase() == ShotController.Phase.HOLDING_HEIGHT) {
+            telemetry.addData("Post-feed hold", "%.0f / %.0f ms",
+                    shooter.getPhaseMilliseconds(), shooter.getPostFeedHoldMilliseconds());
+        } else if (shooter.getPhase() != ShotController.Phase.IDLE) {
             telemetry.addData("Phase time", "%.0f ms", shooter.getPhaseMilliseconds());
         }
         telemetry.addData("Shooter inputs", "Fire %s | Spin-up %s",
                 fireRequested ? "held" : "released", spinUp ? "on" : "off");
         boolean spinning = flywheel.getCommandedVelocity() != 0;
         String flywheelStatus = "Off";
-        if (spinning) {
+        if (flywheel.isIdling()) {
+            flywheelStatus = "Idle";
+        } else if (spinning) {
             flywheelStatus = flywheel.isReady(velocity) ? "Ready" : "Outside window";
         }
         telemetry.addData("Flywheel", "%s | %.0f measured / %d commanded ticks/s",
@@ -81,13 +90,16 @@ abstract class ForsythDriverOpMode extends OpMode {
                 flywheel.getMaximum());
         telemetry.addData("Shooter height", "%s | %.2f", height.getPosition(),
                 height.getCommandedPosition());
+        telemetry.addData("Run RGB peaks", "R %.3f G %.3f B %.3f",
+                colorSensor.getPeakRed(), colorSensor.getPeakGreen(), colorSensor.getPeakBlue());
         NormalizedRGBA color = shooter.getLastBallColor();
         // Display the shot sample without querying the sensor again.
         if (color == null) {
-            telemetry.addData("Last shot sample", "Waiting for first color reading");
+            telemetry.addData("Last shot sample", "Waiting for first shot request");
         } else {
-            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f",
-                    shooter.getLastBallHeight(), color.red, color.green, color.blue);
+            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f | G peak %.3f",
+                    shooter.getLastBallHeight(), color.red, color.green, color.blue,
+                    shooter.getLastShotGreenThreshold());
         }
         showControls();
         telemetry.update();

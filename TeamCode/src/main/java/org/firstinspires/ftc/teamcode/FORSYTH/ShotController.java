@@ -30,6 +30,8 @@ final class ShotController {
     private Phase phase = Phase.IDLE;
     private double feedPower;
     private ShooterHeight.Position lastBallHeight;
+    private NormalizedRGBA lastBallColor;
+    private float lastShotGreenThreshold;
 
     /**
      * Connects the subsystems that work together during a shot.
@@ -61,20 +63,27 @@ final class ShotController {
      */
     double update(boolean fire, boolean spinUp, double manualFeed,
                   ShooterHeight.Position manualHeight) {
+        NormalizedRGBA currentColor = sensor.sample();
         advanceTimedPhases();
         if (!isCommitted()) {
             if (!fire && phase != Phase.IDLE) {
                 enterPhase(Phase.IDLE);
             } else if (fire && phase == Phase.IDLE) {
                 // Sample the staged ball before selecting either its height or its speed.
-                lastBallHeight = sensor.readBallHeight();
+                lastBallColor = currentColor;
+                lastShotGreenThreshold = sensor.getPeakGreen();
+                lastBallHeight = sensor.classify(lastBallColor);
                 height.setPosition(lastBallHeight);
                 flywheel.selectBall(lastBallHeight);
                 enterPhase(Phase.PREPARING_SHOT);
             }
         }
 
-        flywheel.spin(spinUp || fire || isCommitted());
+        if (spinUp || fire || isCommitted()) {
+            flywheel.spin(true);
+        } else {
+            flywheel.idle();
+        }
         double velocity = flywheel.getVelocity();
         boolean ready = flywheel.isReady(velocity);
         feedPower = 0;
@@ -85,7 +94,7 @@ final class ShotController {
                 feedPower = manualFeed;
                 break;
             case PREPARING_SHOT:
-                if (ready && phaseTimer.milliseconds() >= tuning.get(HEIGHT_SETTLE_MS)) {
+                if (ready && phaseTimer.milliseconds() >= getHeightSettleMilliseconds()) {
                     enterPhase(Phase.FEEDING);
                     feedPower = tuning.get(FEED_FORWARD_POWER);
                 }
@@ -109,6 +118,7 @@ final class ShotController {
      * @return measured flywheel velocity in ticks per second
      */
     double eject() {
+        sensor.sample();
         if (phase != Phase.EJECTING) {
             enterPhase(Phase.EJECTING);
         }
@@ -131,12 +141,29 @@ final class ShotController {
 
     /** @return normalized RGB from the most recent shot sample, or null before sampling */
     NormalizedRGBA getLastBallColor() {
-        return sensor.getLastColor();
+        return lastBallColor;
+    }
+
+    /** @return the green peak used to classify the last shot sample */
+    float getLastShotGreenThreshold() {
+        return lastShotGreenThreshold;
     }
 
     /** @return elapsed milliseconds in the current phase */
     double getPhaseMilliseconds() {
         return phaseTimer.milliseconds();
+    }
+
+    /** @return minimum settling time for the latched ball color, in milliseconds */
+    double getHeightSettleMilliseconds() {
+        return tuning.get(lastBallHeight == ShooterHeight.Position.POLLEN
+                ? POLLEN_HEIGHT_SETTLE_MS : HEIGHT_SETTLE_MS);
+    }
+
+    /** @return post-feed hold for the latched ball color, in milliseconds */
+    double getPostFeedHoldMilliseconds() {
+        return tuning.get(lastBallHeight == ShooterHeight.Position.POLLEN
+                ? POLLEN_POST_FEED_HOLD_MS : POST_FEED_HOLD_MS);
     }
 
     /** Stops the feeder at the end of its pulse and times the hold from that transition. */
@@ -146,7 +173,7 @@ final class ShotController {
         } else if (phase == Phase.FEEDING && phaseTimer.milliseconds() >= tuning.get(FEED_PULSE_MS)) {
             enterPhase(Phase.HOLDING_HEIGHT);
         } else if (phase == Phase.HOLDING_HEIGHT
-                && phaseTimer.milliseconds() >= tuning.get(POST_FEED_HOLD_MS)) {
+                && phaseTimer.milliseconds() >= getPostFeedHoldMilliseconds()) {
             enterPhase(Phase.IDLE);
         }
     }

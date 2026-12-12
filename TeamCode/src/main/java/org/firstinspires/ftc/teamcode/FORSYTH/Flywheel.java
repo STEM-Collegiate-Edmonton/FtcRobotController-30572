@@ -10,9 +10,10 @@ import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
 final class Flywheel {
     private final DcMotorEx motor;
     private final LiveTuning tuning;
-    private LiveTuning.Setting selectedVelocity = NECTAR_VELOCITY;
+    private LiveTuning.Setting selectedVelocity = POLLEN_VELOCITY;
     private int driverAdjustment;
     private int commandedVelocity;
+    private boolean idling;
 
     /**
      * Connects to the launcher and enables encoder velocity control.
@@ -35,8 +36,22 @@ final class Flywheel {
      * @param enabled whether the flywheel should spin
      */
     void spin(boolean enabled) {
+        idling = false;
         commandedVelocity = enabled ? getTarget() : 0;
         motor.setVelocity(commandedVelocity);
+    }
+
+    /** Commands half the lower ball target, rounded up to a whole encoder tick per second. */
+    void idle() {
+        int lowerTarget = Math.min(getTarget(POLLEN_VELOCITY), getTarget(NECTAR_VELOCITY));
+        commandedVelocity = (int) Math.ceil(lowerTarget / 2.0);
+        idling = true;
+        motor.setVelocity(commandedVelocity);
+    }
+
+    /** @return whether the flywheel is commanded to its idle speed */
+    boolean isIdling() {
+        return idling;
     }
 
     /**
@@ -68,7 +83,17 @@ final class Flywheel {
 
     /** @return configured target in encoder ticks per second */
     int getTarget() {
-        return (int) Math.min(Integer.MAX_VALUE, tuning.get(selectedVelocity) + driverAdjustment);
+        return getTarget(selectedVelocity);
+    }
+
+    /**
+     * Applies the two-driver adjustment to the specified profile.
+     *
+     * @param profile ball velocity setting
+     * @return adjusted target in encoder ticks per second
+     */
+    private int getTarget(LiveTuning.Setting profile) {
+        return (int) Math.min(Integer.MAX_VALUE, tuning.get(profile) + driverAdjustment);
     }
 
     /** @return current motor command in encoder ticks per second */

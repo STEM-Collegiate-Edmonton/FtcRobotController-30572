@@ -38,7 +38,7 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
             manualFeed = tuning.get(FEED_REVERSE_POWER);
         }
 
-        ShooterHeight.Position manualHeight = ShooterHeight.Position.DISENGAGED;
+        ShooterHeight.Position manualHeight = ShooterHeight.Position.POLLEN;
         if (gamepad2.left_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
             manualHeight = ShooterHeight.Position.POLLEN;
         } else if (gamepad2.right_trigger > RobotTuning.HEIGHT_TRIGGER_THRESHOLD) {
@@ -71,6 +71,6 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         telemetry.addLine("=== DRIVER 2 | GAMEPAD 2 ===");
         telemetry.addLine("B hold to shoot | Y toggle flywheel spin-up");
         telemetry.addLine("D-pad up/down feeder | D-pad left/right flywheel speed");
-        telemetry.addLine("LT pollen height | RT nectar height | Neither disengages");
+        telemetry.addLine("LT pollen height | RT nectar height | Release for pollen");
     }
 }
