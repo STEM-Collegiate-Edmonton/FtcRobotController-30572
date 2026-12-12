@@ -44,7 +44,7 @@ final class Flywheel {
     /** Commands half the lower ball target, rounded up to a whole encoder tick per second. */
     void idle() {
         int lowerTarget = Math.min(getTarget(POLLEN_VELOCITY), getTarget(NECTAR_VELOCITY));
-        commandedVelocity = (int) Math.ceil(lowerTarget / 2.0);
+        commandedVelocity = lowerTarget;
         idling = true;
         motor.setVelocity(commandedVelocity);
     }
