@@ -2,44 +2,73 @@ package org.firstinspires.ftc.teamcode.FORSYTH;
 
 /** Starting values for driver controls, ball detection, and shooter timing. */
 final class RobotTuning {
-    /** Intake jog settings. Idle starts with a pause, then alternates pulse and pause. */
+    /** Forward power during an idle jog. Increasing it pulls balls harder. Decreasing it pulls more gently. */
     static final double INTAKE_IDLE_POWER = 0.25;
+
+    /** Time the intake runs per idle jog, in ms. Increasing it runs the intake longer. Decreasing it shortens each jog. */
     static final double INTAKE_IDLE_PULSE_MS = 500;
+
+    /** Time the intake rests before and between jogs, in ms. Increasing it makes jogs less frequent. Decreasing it makes them more frequent. */
     static final double INTAKE_IDLE_PAUSE_MS = 500;
 
-    /** Divisor for the two-driver reverse intake trigger. */
+    /** Scales the two-driver reverse trigger. Increasing the divisor weakens reverse power. Decreasing it strengthens reverse power. */
     static final double INTAKE_REVERSE_DIVISOR = 1.3;
 
-    /** Single-driver trigger threshold and full intake power commands. */
+    /** Trigger travel required for single-driver intake or shooting. Increasing it requires a deeper press. Decreasing it activates the control sooner. */
     static final double SINGLE_DRIVER_TRIGGER_THRESHOLD = 0.10;
+
+    /** Single-driver forward intake power. Increasing it strengthens the pull up to 1.0. Decreasing it weakens the pull. */
     static final double INTAKE_FORWARD_POWER = 1.0;
+
+    /** Single-driver reverse intake power. Increasing it toward zero weakens ejection. Decreasing it toward -1.0 strengthens ejection. */
     static final double INTAKE_REVERSE_POWER = -1.0;
 
-    /** Flywheel speeds and adjustment step in encoder ticks per second. */
-    static final int FLYWHEEL_TARGET = 1450;
-    static final int FLYWHEEL_MIN = 1350;
-    static final int FLYWHEEL_MAX = 1500;
+    /** Pollen flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
+    static final int POLLEN_VELOCITY = 1450;
+
+    /** Nectar flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
+    static final int NECTAR_VELOCITY = 1450;
+
+    /** Allowed underspeed in ticks/s. Increasing it lets the feeder start further below the selected target. Decreasing it requires more speed. */
+    static final int FLYWHEEL_BELOW_TARGET = 100;
+
+    /** Allowed overspeed in ticks/s. Increasing it accepts more speed above the selected target. Decreasing it rejects more overspeed. */
+    static final int FLYWHEEL_ABOVE_TARGET = 50;
+
+    /** Change to the target and both speed limits per D-pad tap, in encoder ticks/s. Increasing it gives bigger adjustments. Decreasing it gives finer adjustments. */
     static final int FLYWHEEL_STEP = 50;
 
-    /** Logical positions sent to both height servos. */
+    /** Logical servo position for pollen. Increasing it moves both servos toward their logical 1.0 endpoints. Decreasing it moves them toward 0.0. */
     static final double POLLEN_HEIGHT = 0.30;
+
+    /** Logical servo position for nectar. Increasing it moves both servos toward their logical 1.0 endpoints. Decreasing it moves them toward 0.0. */
     static final double NECTAR_HEIGHT = 0.39;
+
+    /** Logical resting position when the height mechanism is disengaged. Increasing it moves both servos toward 1.0. Decreasing it moves them toward 0.0. */
     static final double DISENGAGED_HEIGHT = 0.50;
 
-    /** Yellow requires green to exceed both scaled color channels. */
+    /** Green must exceed blue times this ratio for pollen. Increasing it makes pollen harder to detect when blue is present. Decreasing it accepts more blue. */
     static final double GREEN_TO_BLUE_RATIO = 2.0;
+
+    /** Green must exceed red times this ratio for pollen. Increasing it makes pollen harder to detect when red is present. Decreasing it accepts more red. */
     static final double GREEN_TO_RED_RATIO = 1.2;
 
-    /** Normalized manual height trigger threshold and feeder powers. */
+    /** Gamepad 2 trigger travel required to select a manual height. Increasing it requires a deeper press. Decreasing it selects the height sooner. */
     static final double HEIGHT_TRIGGER_THRESHOLD = 0.5;
+
+    /** Forward power for automatic and manual feeding. Increasing it advances the ball more strongly, up to 1.0. Decreasing it feeds more gently. */
     static final double FEED_FORWARD_POWER = 1.0;
+
+    /** Reverse power for clearing the feeder. Increasing it toward zero weakens reverse feeding. Decreasing it toward -1.0 strengthens reverse feeding. */
     static final double FEED_REVERSE_POWER = -1.0;
 
-    /** Time for the height servos to reach the selected position before feeding. */
+    /** Minimum time to settle at the shot height, in ms. Increasing it gives the servos longer before feeding. Decreasing it allows feeding sooner if the flywheel is ready. */
     static final double HEIGHT_SETTLE_MS = 200;
-    /** Time to run the feeder for one ball. */
+
+    /** Automatic feeder run time per shot, in ms. Increasing it gives the feeder longer to advance the ball. Decreasing it stops the feeder sooner. */
     static final double FEED_PULSE_MS = 200;
-    /** Time to hold height and flywheel speed after the feeder stops. */
+
+    /** Time to hold height and flywheel command after feeding, in ms. Increasing it gives the ball longer to clear. Decreasing it allows the next height change sooner. */
     static final double POST_FEED_HOLD_MS = 300;
 
     /** Utility class containing only constants. */

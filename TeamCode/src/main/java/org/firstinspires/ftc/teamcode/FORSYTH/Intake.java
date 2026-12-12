@@ -5,11 +5,14 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
+
 /** Runs the intake motor and two continuous rotation servos together. */
 final class Intake {
     private final DcMotor motor;
     private final CRServo left;
     private final CRServo right;
+    private final LiveTuning tuning;
     private final ElapsedTime idleTimer = new ElapsedTime();
     private boolean startIdleCycle = true;
     private double power;
@@ -18,8 +21,10 @@ final class Intake {
      * Connects to the configured intake devices and stops them.
      *
      * @param hardwareMap robot hardware configuration
+     * @param tuning active tuning values for this OpMode
      */
-    Intake(HardwareMap hardwareMap) {
+    Intake(HardwareMap hardwareMap, LiveTuning tuning) {
+        this.tuning = tuning;
         motor = hardwareMap.get(DcMotor.class, "intake");
         left = hardwareMap.get(CRServo.class, "leftIntakeServo");
         right = hardwareMap.get(CRServo.class, "rightIntakeServo");
@@ -47,9 +52,11 @@ final class Intake {
             idleTimer.reset();
             startIdleCycle = false;
         }
-        double cycleLength = RobotTuning.INTAKE_IDLE_PAUSE_MS + RobotTuning.INTAKE_IDLE_PULSE_MS;
-        double cycleTime = idleTimer.milliseconds() % cycleLength;
-        setPower(cycleTime >= RobotTuning.INTAKE_IDLE_PAUSE_MS ? RobotTuning.INTAKE_IDLE_POWER : 0);
+        double pulse = tuning.get(INTAKE_IDLE_PULSE_MS);
+        double pause = tuning.get(INTAKE_IDLE_PAUSE_MS);
+        double cycleLength = pulse + pause;
+        boolean jogging = pulse > 0 && idleTimer.milliseconds() % cycleLength >= pause;
+        setPower(jogging ? tuning.get(INTAKE_IDLE_POWER) : 0);
     }
 
     /** @return the most recent signed intake power command */

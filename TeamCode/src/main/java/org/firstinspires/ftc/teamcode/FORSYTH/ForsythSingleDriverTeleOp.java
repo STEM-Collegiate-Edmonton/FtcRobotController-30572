@@ -21,7 +21,7 @@ public class ForsythSingleDriverTeleOp extends ForsythDriverOpMode {
         }
         driveAndIntake(true, gamepad1.left_bumper || intakeForward, intakePower);
 
-        boolean fire = gamepad1.right_trigger > RobotTuning.SINGLE_DRIVER_TRIGGER_THRESHOLD;
+        boolean fire = isFireRequested();
         double velocity;
         if (gamepad1.right_bumper) {
             velocity = shooter.eject();
@@ -29,6 +29,11 @@ public class ForsythSingleDriverTeleOp extends ForsythDriverOpMode {
             velocity = shooter.update(fire, false, 0, ShooterHeight.Position.DISENGAGED);
         }
         showStatus(true, fire, false, velocity);
+    }
+
+    /** @return whether the single-driver shoot trigger is pressed */
+    final boolean isFireRequested() {
+        return gamepad1.right_trigger > RobotTuning.SINGLE_DRIVER_TRIGGER_THRESHOLD;
     }
 
     /** Lists single-driver bindings on the Driver Station. */

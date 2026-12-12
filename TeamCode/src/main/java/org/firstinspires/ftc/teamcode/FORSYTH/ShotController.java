@@ -3,16 +3,16 @@ package org.firstinspires.ftc.teamcode.FORSYTH;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
+
 /** Coordinates one ball at a time while the TeleOp loop continues running. */
 final class ShotController {
     /** Phases shown in Driver Station telemetry. */
     enum Phase {
         /** Manual controls are available. */
         IDLE,
-        /** The flywheel is building or recovering speed before a color reading. */
-        WAITING_FOR_SPEED,
-        /** The selected height is locked while the servos move or speed recovers. */
-        SETTING_HEIGHT,
+        /** Height and speed are selected while the servos settle and the flywheel reaches speed. */
+        PREPARING_SHOT,
         /** The feeder is advancing the ball. */
         FEEDING,
         /** The flywheel and height stay commanded while the ball clears the launcher. */
@@ -25,6 +25,7 @@ final class ShotController {
     private final Feeder feeder;
     private final ShooterHeight height;
     private final BallColorSensor sensor;
+    private final LiveTuning tuning;
     private final ElapsedTime phaseTimer = new ElapsedTime();
     private Phase phase = Phase.IDLE;
     private double feedPower;
@@ -37,12 +38,15 @@ final class ShotController {
      * @param feeder midtake servos
      * @param height launcher height servos
      * @param sensor color sensor above the feeder
+     * @param tuning active tuning values for this OpMode
      */
-    ShotController(Flywheel flywheel, Feeder feeder, ShooterHeight height, BallColorSensor sensor) {
+    ShotController(Flywheel flywheel, Feeder feeder, ShooterHeight height, BallColorSensor sensor,
+                   LiveTuning tuning) {
         this.flywheel = flywheel;
         this.feeder = feeder;
         this.height = height;
         this.sensor = sensor;
+        this.tuning = tuning;
     }
 
     /**
@@ -62,7 +66,11 @@ final class ShotController {
             if (!fire && phase != Phase.IDLE) {
                 enterPhase(Phase.IDLE);
             } else if (fire && phase == Phase.IDLE) {
-                enterPhase(Phase.WAITING_FOR_SPEED);
+                // Sample the staged ball before selecting either its height or its speed.
+                lastBallHeight = sensor.readBallHeight();
+                height.setPosition(lastBallHeight);
+                flywheel.selectBall(lastBallHeight);
+                enterPhase(Phase.PREPARING_SHOT);
             }
         }
 
@@ -76,22 +84,14 @@ final class ShotController {
                 height.setPosition(manualHeight);
                 feedPower = manualFeed;
                 break;
-            case WAITING_FOR_SPEED:
-                if (ready) {
-                    // Command the height once. The ball will leave the sensor during feeding.
-                    lastBallHeight = sensor.readBallHeight();
-                    height.setPosition(lastBallHeight);
-                    enterPhase(Phase.SETTING_HEIGHT);
-                }
-                break;
-            case SETTING_HEIGHT:
-                if (ready && phaseTimer.milliseconds() >= RobotTuning.HEIGHT_SETTLE_MS) {
+            case PREPARING_SHOT:
+                if (ready && phaseTimer.milliseconds() >= tuning.get(HEIGHT_SETTLE_MS)) {
                     enterPhase(Phase.FEEDING);
-                    feedPower = RobotTuning.FEED_FORWARD_POWER;
+                    feedPower = tuning.get(FEED_FORWARD_POWER);
                 }
                 break;
             case FEEDING:
-                feedPower = RobotTuning.FEED_FORWARD_POWER;
+                feedPower = tuning.get(FEED_FORWARD_POWER);
                 break;
             case HOLDING_HEIGHT:
             case EJECTING:
@@ -114,7 +114,7 @@ final class ShotController {
         }
         flywheel.spin(false);
         height.setPosition(ShooterHeight.Position.DISENGAGED);
-        feedPower = RobotTuning.FEED_REVERSE_POWER;
+        feedPower = tuning.get(FEED_REVERSE_POWER);
         feeder.setPower(feedPower);
         return flywheel.getVelocity();
     }
@@ -143,10 +143,10 @@ final class ShotController {
     private void advanceTimedPhases() {
         if (phase == Phase.EJECTING) {
             enterPhase(Phase.IDLE);
-        } else if (phase == Phase.FEEDING && phaseTimer.milliseconds() >= RobotTuning.FEED_PULSE_MS) {
+        } else if (phase == Phase.FEEDING && phaseTimer.milliseconds() >= tuning.get(FEED_PULSE_MS)) {
             enterPhase(Phase.HOLDING_HEIGHT);
         } else if (phase == Phase.HOLDING_HEIGHT
-                && phaseTimer.milliseconds() >= RobotTuning.POST_FEED_HOLD_MS) {
+                && phaseTimer.milliseconds() >= tuning.get(POST_FEED_HOLD_MS)) {
             enterPhase(Phase.IDLE);
         }
     }

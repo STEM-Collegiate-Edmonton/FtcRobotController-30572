@@ -10,18 +10,20 @@ abstract class ForsythDriverOpMode extends OpMode {
     MecanumDrive drivetrain;
     Flywheel flywheel;
     ShotController shooter;
+    LiveTuning tuning;
     private Intake intake;
     private ShooterHeight height;
 
     /** Connects to the robot and displays the controls when the driver presses INIT. */
     @Override
     public final void init() {
+        tuning = new LiveTuning();
         drivetrain = new MecanumDrive(hardwareMap);
-        intake = new Intake(hardwareMap);
-        flywheel = new Flywheel(hardwareMap);
-        height = new ShooterHeight(hardwareMap);
+        intake = new Intake(hardwareMap, tuning);
+        flywheel = new Flywheel(hardwareMap, tuning);
+        height = new ShooterHeight(hardwareMap, tuning);
         shooter = new ShotController(flywheel, new Feeder(hardwareMap), height,
-                new BallColorSensor(hardwareMap));
+                new BallColorSensor(hardwareMap, tuning), tuning);
         telemetry.addLine("FORSYTH ready");
         showControls();
         telemetry.update();
@@ -74,9 +76,11 @@ abstract class ForsythDriverOpMode extends OpMode {
         }
         telemetry.addData("Flywheel", "%s | %.0f measured / %d commanded ticks/s",
                 flywheelStatus, velocity, flywheel.getCommandedVelocity());
-        telemetry.addData("Flywheel settings", "%d target | %d–%d ready ticks/s",
-                flywheel.getTarget(), flywheel.getMinimum(), flywheel.getMaximum());
-        telemetry.addData("Shooter height", height.getPosition());
+        telemetry.addData("Flywheel settings", "%s | %d target | %d–%d ready ticks/s",
+                flywheel.getActiveProfile(), flywheel.getTarget(), flywheel.getMinimum(),
+                flywheel.getMaximum());
+        telemetry.addData("Shooter height", "%s | %.2f", height.getPosition(),
+                height.getCommandedPosition());
         NormalizedRGBA color = shooter.getLastBallColor();
         // Display the shot sample without querying the sensor again.
         if (color == null) {

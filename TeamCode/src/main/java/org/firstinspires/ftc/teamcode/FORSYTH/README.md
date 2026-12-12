@@ -1,6 +1,6 @@
 # FORSYTH TeleOps
 
-Select **FORSYTH Two Driver TeleOp** or **FORSYTH Single Driver TeleOp** on the Driver Station. Both use iterative FTC `OpMode` loops. Drive and intake inputs remain active while the launcher waits for speed, moves the height servos, feeds, and holds the selected height.
+Select **FORSYTH Two Driver TeleOp**, **FORSYTH Single Driver TeleOp**, or **FORSYTH Tuning** on the Driver Station. All three use iterative FTC `OpMode` loops. Drive and intake inputs remain active while the launcher waits for speed, moves the height servos, feeds, and holds the selected height.
 
 ## Two-driver controls
 
@@ -32,12 +32,12 @@ All controls are on gamepad 1. Drive is always field-relative.
 
 ## Driver Station telemetry
 
-Both modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel command and measured speed, readiness window, current height, and the RGB channels and classification from the last shot sample. The sample changes only when the next shot reads the sensor.
+All three modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel profile, command and measured speed, readiness window, current height, and the RGB channels and classification from the last shot sample. The sample changes only when the next shot reads the sensor.
 
 ## Shot sequence
 
-1. With a ball staged under the sensor, hold B. The flywheel accelerates into its readiness window.
-2. The sensor takes one normalized color reading. Yellow selects pollen and every other reading selects nectar. The height servos move to that position. Feed begins once the settle time has elapsed and flywheel speed is in range.
+1. With a ball staged under the sensor, hold the shoot control. The sensor takes one normalized color reading. Yellow selects the pollen height and speed. Every other reading selects the nectar height and speed.
+2. The height servos move and the flywheel goes to the selected target. Feed begins once the settle time has elapsed and flywheel speed is within the readiness window for that ball.
 3. The feeder runs for one timed pulse. The selected height stays locked even after the ball leaves the sensor or flywheel speed dips.
 4. The feeder stops and the flywheel remains commanded at its target while the height stays locked for the post-feed hold. After the hold, a continued B press starts a fresh cycle when the flywheel recovers.
 
@@ -45,9 +45,20 @@ The sensor classifies color. A missing or unclassified ball therefore selects ne
 
 ## Tuning
 
-The intake starts with an **850 ms pause** at idle, then runs forward for **150 ms at 25% power**. The cycle repeats while the intake controls are released. Manual input takes over immediately and releasing it starts a fresh pause. Set the pulse power and timing with `INTAKE_IDLE_POWER`, `INTAKE_IDLE_PULSE_MS`, and `INTAKE_IDLE_PAUSE_MS` in `RobotTuning.java`.
+Select **FORSYTH Tuning**, then press INIT and START. Drive, intake, shoot, and eject use the single-driver controls.
 
-All adjustable values are in `RobotTuning.java`. The existing flywheel target is 1350 ticks/s with a 1300–1400 ticks/s window. The existing servo positions are 0.30 for pollen, 0.39 for nectar, and 0.50 disengaged. The yellow test uses the same green-to-blue and green-to-red ratios.
+| Control | Menu action |
+| --- | --- |
+| D-pad up or down | Browse settings or turn pages in the review screen. |
+| A | Enter or exit editing for the selected setting. |
+| D-pad left or right | Decrease or increase the selected value while editing. Release shoot and eject and let the current shot finish before changing a value. |
+| B | Exit editing, or open/close the review screen when browsing. Review lists every editable value by its Java constant name. |
+
+Test changes with the usual driver controls as you tune. Write down the values from the review screen before pressing Stop, then update the matching constants in `RobotTuning.java` and rebuild once. Live changes are scoped to the current run.
+
+The intake jog starts with a **500 ms pause**, then runs forward for **500 ms at 25% power**. The cycle repeats while the intake controls are released. Manual input takes over immediately and releasing it starts a fresh pause.
+
+Both ball targets start at **1450 ticks/s**. The readiness window extends **100 ticks/s below** and **50 ticks/s above** the selected target. The two-driver D-pad shifts both targets by the same amount, keeping the difference between them. Its flywheel spin-up toggle uses the nectar target until the first ball is sampled, then uses the most recently selected profile.
 
 | Setting | Initial value | What to check on the robot |
 | --- | ---: | --- |
@@ -63,6 +74,7 @@ These three timings are initial estimates. Watch **Shot phase**, **Height**, and
 | --- | --- | --- |
 | `ForsythTeleOp` | Two-driver gamepad inputs and control reference | |
 | `ForsythSingleDriverTeleOp` | Single-driver gamepad inputs and control reference | |
+| `ForsythTuningTeleOp` | Single-driver controls with an editable tuning menu | |
 | `ForsythDriverOpMode` | Shared hardware lifecycle and live telemetry | |
 | `ShotController` | Color selection, settle, feed, and hold timing | |
 | `MecanumDrive` | Mecanum wheel mixing and field-heading reset | `frontLeftDrive`, `frontRightDrive`, `backLeftDrive`, `backRightDrive`, `imu` |
@@ -72,6 +84,7 @@ These three timings are initial estimates. Watch **Shot phase**, **Height**, and
 | `ShooterHeight` | Two positional servos and three height presets | `leftLauncherServo`, `rightLauncherServo` |
 | `BallColorSensor` | REV Color Sensor V3 reading and classification | `colourSensor` |
 | `RobotTuning` | Shared tuning values | |
+| `LiveTuning` | Per-run settings that start from the source defaults | |
 
 Both FORSYTH OpModes set motor and servo directions at INIT to match the team's existing `drive_code_1/two_driver_teleop` subsystems.
 

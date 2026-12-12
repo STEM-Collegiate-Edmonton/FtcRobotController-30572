@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.FORSYTH;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import static org.firstinspires.ftc.teamcode.FORSYTH.LiveTuning.Setting.*;
+
 /** Two-driver TeleOp with a timed, color-selected shooting sequence. */
 @TeleOp(name = "FORSYTH Two Driver TeleOp", group = "FORSYTH")
 public class ForsythTeleOp extends ForsythDriverOpMode {
@@ -31,9 +33,9 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
 
         double manualFeed = 0;
         if (gamepad2.dpad_up) {
-            manualFeed = RobotTuning.FEED_FORWARD_POWER;
+            manualFeed = tuning.get(FEED_FORWARD_POWER);
         } else if (gamepad2.dpad_down) {
-            manualFeed = RobotTuning.FEED_REVERSE_POWER;
+            manualFeed = tuning.get(FEED_REVERSE_POWER);
         }
 
         ShooterHeight.Position manualHeight = ShooterHeight.Position.DISENGAGED;
