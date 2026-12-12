@@ -6,24 +6,27 @@ import java.util.EnumMap;
 final class LiveTuning {
     /** Editable settings with their starting values, menu increments, and lower and upper bounds. */
     enum Setting {
-        POLLEN_VELOCITY(RobotTuning.POLLEN_VELOCITY, 25, 1, Integer.MAX_VALUE),
-        NECTAR_VELOCITY(RobotTuning.NECTAR_VELOCITY, 25, 1, Integer.MAX_VALUE),
-        FLYWHEEL_BELOW_TARGET(RobotTuning.FLYWHEEL_BELOW_TARGET, 10, 0, Integer.MAX_VALUE),
-        FLYWHEEL_ABOVE_TARGET(RobotTuning.FLYWHEEL_ABOVE_TARGET, 10, 0, Integer.MAX_VALUE),
-        POLLEN_HEIGHT(RobotTuning.POLLEN_HEIGHT, 0.01, 0, 1),
-        NECTAR_HEIGHT(RobotTuning.NECTAR_HEIGHT, 0.01, 0, 1),
-        DISENGAGED_HEIGHT(RobotTuning.DISENGAGED_HEIGHT, 0.01, 0, 1),
-        HEIGHT_SETTLE_MS(RobotTuning.HEIGHT_SETTLE_MS, 25, 0, Integer.MAX_VALUE),
-        POLLEN_HEIGHT_SETTLE_MS(RobotTuning.POLLEN_HEIGHT_SETTLE_MS, 25, 0, Integer.MAX_VALUE),
-        FEED_PULSE_MS(RobotTuning.FEED_PULSE_MS, 25, 25, Integer.MAX_VALUE),
-        POST_FEED_HOLD_MS(RobotTuning.POST_FEED_HOLD_MS, 25, 0, Integer.MAX_VALUE),
-        POLLEN_POST_FEED_HOLD_MS(RobotTuning.POLLEN_POST_FEED_HOLD_MS, 25, 0, Integer.MAX_VALUE),
-        FEED_FORWARD_POWER(RobotTuning.FEED_FORWARD_POWER, 0.05, 0, 1),
-        FEED_REVERSE_POWER(RobotTuning.FEED_REVERSE_POWER, 0.05, -1, 0),
-        INTAKE_IDLE_POWER(RobotTuning.INTAKE_IDLE_POWER, 0.05, 0, 1),
-        INTAKE_IDLE_PULSE_MS(RobotTuning.INTAKE_IDLE_PULSE_MS, 25, 0, Integer.MAX_VALUE),
-        INTAKE_IDLE_PAUSE_MS(RobotTuning.INTAKE_IDLE_PAUSE_MS, 25, 0, Integer.MAX_VALUE);
+        POLLEN_VELOCITY("Pollen Speed", RobotTuning.POLLEN_VELOCITY, 25, 1, Integer.MAX_VALUE),
+        NECTAR_VELOCITY("Nectar Speed", RobotTuning.NECTAR_VELOCITY, 25, 1, Integer.MAX_VALUE),
+        FLYWHEEL_BELOW_TARGET("Allowed Underspeed", RobotTuning.FLYWHEEL_BELOW_TARGET, 10, 0, Integer.MAX_VALUE),
+        FLYWHEEL_ABOVE_TARGET("Allowed Overspeed", RobotTuning.FLYWHEEL_ABOVE_TARGET, 10, 0, Integer.MAX_VALUE),
+        POLLEN_HEIGHT("Pollen Height", RobotTuning.POLLEN_HEIGHT, 0.01, 0, 1),
+        NECTAR_HEIGHT("Nectar Height", RobotTuning.NECTAR_HEIGHT, 0.01, 0, 1),
+        DISENGAGED_HEIGHT("Disengaged Height", RobotTuning.DISENGAGED_HEIGHT, 0.01, 0, 1),
+        NECTAR_GREEN_PEAK_FRACTION("Nectar Green Peak Fraction",
+                RobotTuning.NECTAR_GREEN_PEAK_FRACTION, 0.05, 0.05, 1),
+        HEIGHT_SETTLE_MS("Nectar Settle (ms)", RobotTuning.HEIGHT_SETTLE_MS, 25, 0, Integer.MAX_VALUE),
+        POLLEN_HEIGHT_SETTLE_MS("Pollen Settle (ms)", RobotTuning.POLLEN_HEIGHT_SETTLE_MS, 25, 0, Integer.MAX_VALUE),
+        FEED_PULSE_MS("Feed Pulse (ms)", RobotTuning.FEED_PULSE_MS, 25, 25, Integer.MAX_VALUE),
+        POST_FEED_HOLD_MS("Nectar Hold (ms)", RobotTuning.POST_FEED_HOLD_MS, 25, 0, Integer.MAX_VALUE),
+        POLLEN_POST_FEED_HOLD_MS("Pollen Hold (ms)", RobotTuning.POLLEN_POST_FEED_HOLD_MS, 25, 0, Integer.MAX_VALUE),
+        FEED_FORWARD_POWER("Feed Forward Power", RobotTuning.FEED_FORWARD_POWER, 0.05, 0, 1),
+        FEED_REVERSE_POWER("Feed Reverse Power", RobotTuning.FEED_REVERSE_POWER, 0.05, -1, 0),
+        INTAKE_IDLE_POWER("Idle Jog Power", RobotTuning.INTAKE_IDLE_POWER, 0.05, 0, 1),
+        INTAKE_IDLE_PULSE_MS("Idle Jog Pulse (ms)", RobotTuning.INTAKE_IDLE_PULSE_MS, 25, 0, Integer.MAX_VALUE),
+        INTAKE_IDLE_PAUSE_MS("Idle Jog Pause (ms)", RobotTuning.INTAKE_IDLE_PAUSE_MS, 25, 0, Integer.MAX_VALUE);
 
+        final String label;
         private final double initial;
         final double step;
         private final double min;
@@ -32,16 +35,30 @@ final class LiveTuning {
         /**
          * Defines one editable setting.
          *
+         * @param label name shown in the tuning menu
          * @param initial starting value from source
          * @param step amount added or subtracted per menu tap
          * @param min lowest menu value
          * @param max highest menu value
          */
-        Setting(double initial, double step, double min, double max) {
+        Setting(String label, double initial, double step, double min, double max) {
+            this.label = label;
             this.initial = initial;
             this.step = step;
             this.min = min;
             this.max = max;
+        }
+
+        /**
+         * Moves a draft value one step and keeps it within this setting's bounds.
+         *
+         * @param value current draft
+         * @param direction 1 to increase or -1 to decrease
+         * @return new draft value
+         */
+        double stepFrom(double value, int direction) {
+            double rounded = Math.round((value + direction * step) * 100.0) / 100.0;
+            return Math.max(min, Math.min(max, rounded));
         }
     }
 
@@ -58,14 +75,12 @@ final class LiveTuning {
     }
 
     /**
-     * Moves a value by one menu step.
+     * Applies a draft value after the driver confirms it.
      *
      * @param setting setting to edit
-     * @param increase whether to add or subtract the step
+     * @param value draft to apply
      */
-    void adjust(Setting setting, boolean increase) {
-        double value = get(setting) + (increase ? setting.step : -setting.step);
-        double rounded = Math.round(value * 100.0) / 100.0;
-        edits.put(setting, Math.max(setting.min, Math.min(setting.max, rounded)));
+    void set(Setting setting, double value) {
+        edits.put(setting, value);
     }
 }

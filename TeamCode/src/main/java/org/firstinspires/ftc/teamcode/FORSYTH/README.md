@@ -32,16 +32,16 @@ All controls are on gamepad 1. Drive is always field-relative.
 
 ## Driver Station telemetry
 
-All three modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel profile, command and measured speed, readiness window, and current height. **Run RGB peaks** shows the highest readings since the OpMode started. **Last shot sample** shows the shot's RGB readings, classification, and green peak at the time of classification.
+All three modes show their control reference at INIT and during play. Live status includes drive mode, yaw, stick inputs, intake and feeder power, shot phase and phase time, shoot input, flywheel profile, command and measured speed, readiness window, and current height. **Run RGB peaks** shows the highest readings since the OpMode started. **Last shot sample** shows the shot's RGB readings, classification, and the nectar cutoff used for that shot.
 
 ## Shot sequence
 
-1. With a ball staged under the sensor, hold the shoot control. The controller samples the sensor throughout the run and remembers the highest normalized red, green, and blue readings. At the start of each shot, if the current red or blue exceeds the highest green seen so far, it selects nectar height and speed. Otherwise it selects pollen.
+1. With a ball staged under the sensor, hold the shoot control. The controller samples the sensor throughout the run and remembers the highest normalized red, green, and blue readings. At the start of each shot, it selects nectar if current red or blue exceeds **50% of the highest green seen so far** by default. Otherwise it selects pollen.
 2. The height servos move and the flywheel goes to the selected target. Feed begins once the settle time has elapsed and flywheel speed is within the readiness window for that ball.
 3. The feeder runs for one timed pulse. The selected height stays locked even after the ball leaves the sensor or flywheel speed dips.
 4. The feeder stops and the flywheel remains commanded at its target while the height stays locked for the post-feed hold. After the hold, a continued B press starts a fresh cycle when the flywheel recovers.
 
-An all-zero reading or a tie for the highest channel selects pollen. Holding the shoot control can still cycle the feeder with an empty path. During play the idle height is pollen unless the driver manually selects nectar or holds eject. The OpMode Stop button stops the feeder, flywheel, intake, and drive and commands the height servos to disengage.
+An all-zero reading or a reading exactly at the nectar cutoff selects pollen when neither red nor blue exceeds the cutoff. Holding the shoot control can still cycle the feeder with an empty path. During play the idle height is pollen unless the driver manually selects nectar or holds eject. The OpMode Stop button stops the feeder, flywheel, intake, and drive and commands the height servos to disengage.
 
 ## Tuning
 
@@ -49,18 +49,21 @@ Select **FORSYTH Tuning**, then press INIT and START. Drive, intake, shoot, and 
 
 | Control | Menu action |
 | --- | --- |
-| D-pad up or down | Browse settings or turn pages in the review screen. |
-| A | Enter or exit editing for the selected setting. |
-| D-pad left or right | Decrease or increase the selected value while editing. Release shoot and eject and let the current shot finish before changing a value. |
-| B | Exit editing, or open/close the review screen when browsing. Review lists every editable value by its Java constant name. |
+| D-pad up or down | Move the `>` cursor, increase or decrease a draft value, or turn pages in **Show All Current Settings**. |
+| A | Open a submenu, open a setting for editing, or apply the draft value. Finish the current shot and release shoot and eject before applying. |
+| B | Go back one screen. From the edit screen, discard the draft. |
 
-Test changes with the usual driver controls as you tune. Write down the values from the review screen before pressing Stop, then update the matching constants in `RobotTuning.java` and rebuild once. Live changes are scoped to the current run.
+**Shooter**, **Feeder**, and **Intake** show the current values for their settings. **Drive Train** has no live-adjustable values. The edit screen shows the step, original value, and draft value.
+
+In **Shooter**, adjust **Nectar Green Peak Fraction** in steps of 0.05. A lower fraction catches weaker red and blue readings. A higher fraction helps when pollen or background readings are being classified as nectar.
+
+Test applied changes with the usual driver controls as you tune. Open **Show All Current Settings** from the main menu to copy the applied values by their Java constant names before pressing Stop. Then update the matching constants in `RobotTuning.java` and rebuild once. Live changes are scoped to the current run.
 
 The intake jog starts with a **500 ms pause**, then runs forward for **500 ms at 25% power**. The cycle repeats while the intake controls are released. Manual input takes over immediately and releasing it starts a fresh pause.
 
-Both ball targets start at **1450 ticks/s**. The readiness window extends **100 ticks/s below** and **50 ticks/s above** the selected target. The two-driver D-pad shifts both targets by the same amount, keeping the difference between them. Its flywheel spin-up toggle uses the pollen target until the first ball is sampled, then uses the most recently selected profile.
+The configured targets are **950 ticks/s for pollen** and **1450 ticks/s for nectar**. The readiness window extends **100 ticks/s below** and **50 ticks/s above** the selected target. The two-driver D-pad shifts both targets by the same amount, keeping the difference between them. Its flywheel spin-up toggle uses the pollen target until the first ball is sampled, then uses the most recently selected profile.
 
-During play, the flywheel idles at half the lower of the two active targets, rounded up to a whole tick per second. With both targets at 1450 ticks/s, idle is **725 ticks/s**. Eject and Stop command zero speed.
+During play, the flywheel idles at half the lower of the two active targets, rounded up to a whole tick per second. With the configured 950 ticks/s pollen target, idle is **475 ticks/s**. Eject and Stop command zero speed.
 
 | Setting | Initial value | What to check on the robot |
 | --- | ---: | --- |

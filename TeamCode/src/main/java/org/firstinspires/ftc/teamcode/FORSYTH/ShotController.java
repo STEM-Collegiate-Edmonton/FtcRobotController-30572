@@ -31,7 +31,7 @@ final class ShotController {
     private double feedPower;
     private ShooterHeight.Position lastBallHeight;
     private NormalizedRGBA lastBallColor;
-    private float lastShotGreenThreshold;
+    private double lastShotNectarCutoff;
 
     /**
      * Connects the subsystems that work together during a shot.
@@ -71,7 +71,7 @@ final class ShotController {
             } else if (fire && phase == Phase.IDLE) {
                 // Sample the staged ball before selecting either its height or its speed.
                 lastBallColor = currentColor;
-                lastShotGreenThreshold = sensor.getPeakGreen();
+                lastShotNectarCutoff = sensor.getNectarCutoff();
                 lastBallHeight = sensor.classify(lastBallColor);
                 height.setPosition(lastBallHeight);
                 flywheel.selectBall(lastBallHeight);
@@ -144,9 +144,9 @@ final class ShotController {
         return lastBallColor;
     }
 
-    /** @return the green peak used to classify the last shot sample */
-    float getLastShotGreenThreshold() {
-        return lastShotGreenThreshold;
+    /** @return the nectar cutoff used to classify the last shot sample */
+    double getLastShotNectarCutoff() {
+        return lastShotNectarCutoff;
     }
 
     /** @return elapsed milliseconds in the current phase */

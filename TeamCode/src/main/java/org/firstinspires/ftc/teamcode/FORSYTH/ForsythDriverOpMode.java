@@ -23,7 +23,7 @@ abstract class ForsythDriverOpMode extends OpMode {
         intake = new Intake(hardwareMap, tuning);
         flywheel = new Flywheel(hardwareMap, tuning);
         height = new ShooterHeight(hardwareMap, tuning);
-        colorSensor = new BallColorSensor(hardwareMap);
+        colorSensor = new BallColorSensor(hardwareMap, tuning);
         shooter = new ShotController(flywheel, new Feeder(hardwareMap), height, colorSensor, tuning);
         telemetry.addLine("FORSYTH ready");
         showControls();
@@ -97,9 +97,9 @@ abstract class ForsythDriverOpMode extends OpMode {
         if (color == null) {
             telemetry.addData("Last shot sample", "Waiting for first shot request");
         } else {
-            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f | G peak %.3f",
+            telemetry.addData("Last shot sample", "%s | R %.3f G %.3f B %.3f | Nectar cutoff %.3f",
                     shooter.getLastBallHeight(), color.red, color.green, color.blue,
-                    shooter.getLastShotGreenThreshold());
+                    shooter.getLastShotNectarCutoff());
         }
         showControls();
         telemetry.update();

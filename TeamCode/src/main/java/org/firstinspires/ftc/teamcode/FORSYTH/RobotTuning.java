@@ -47,6 +47,9 @@ final class RobotTuning {
     /** Logical resting position when the height mechanism is disengaged. Increasing it moves both servos toward 1.0. Decreasing it moves them toward 0.0. */
     static final double DISENGAGED_HEIGHT = 0.50;
 
+    /** Fraction of the run's green peak that red or blue must exceed for nectar. Increasing it requires a stronger reading. Decreasing it detects weaker readings and can also classify more pollen or background as nectar. */
+    static final double NECTAR_GREEN_PEAK_FRACTION = 0.50;
+
     /** Gamepad 2 trigger travel required to select a manual height. Increasing it requires a deeper press. Decreasing it selects the height sooner. */
     static final double HEIGHT_TRIGGER_THRESHOLD = 0.5;
 

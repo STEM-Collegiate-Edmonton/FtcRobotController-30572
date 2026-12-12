@@ -4,9 +4,10 @@ import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 
-/** Tracks normalized RGB peaks and uses the green peak as the nectar threshold. */
+/** Tracks normalized RGB peaks and derives the nectar cutoff from the green peak. */
 final class BallColorSensor {
     private final RevColorSensorV3 sensor;
+    private final LiveTuning tuning;
     private float peakRed;
     private float peakGreen;
     private float peakBlue;
@@ -15,9 +16,11 @@ final class BallColorSensor {
      * Connects to the color sensor above the feeder wheels.
      *
      * @param hardwareMap robot hardware configuration
+     * @param tuning active tuning values for this OpMode
      */
-    BallColorSensor(HardwareMap hardwareMap) {
+    BallColorSensor(HardwareMap hardwareMap, LiveTuning tuning) {
         sensor = hardwareMap.get(RevColorSensorV3.class, "colourSensor");
+        this.tuning = tuning;
     }
 
     /**
@@ -37,13 +40,19 @@ final class BallColorSensor {
      * Classifies a current sample using the green peak, including the sample just taken.
      *
      * @param color current reading returned by sample
-     * @return nectar if current red or blue exceeds the green peak, otherwise pollen
+     * @return nectar if current red or blue exceeds the configured cutoff, otherwise pollen
      */
     ShooterHeight.Position classify(NormalizedRGBA color) {
-        if (color.red > peakGreen || color.blue > peakGreen) {
+        double cutoff = getNectarCutoff();
+        if (color.red > cutoff || color.blue > cutoff) {
             return ShooterHeight.Position.NECTAR;
         }
         return ShooterHeight.Position.POLLEN;
+    }
+
+    /** @return fraction of the current green peak that red or blue must exceed */
+    double getNectarCutoff() {
+        return peakGreen * tuning.get(LiveTuning.Setting.NECTAR_GREEN_PEAK_FRACTION);
     }
 
     /** @return highest red reading in this run */
