@@ -31,27 +31,27 @@ abstract class ForsythDriverOpMode extends OpMode {
     abstract void showControls();
 
     /**
-     * Applies the stick inputs and the caller's chosen intake power.
+     * Applies the stick inputs and updates the intake.
      *
      * @param fieldRelative whether to drive relative to the reset yaw
-     * @param intakePower signed command for the intake
+     * @param manualIntake whether a driver is using the intake controls
+     * @param intakePower signed command for manual intake
      */
-    final void driveAndIntake(boolean fieldRelative, double intakePower) {
+    final void driveAndIntake(boolean fieldRelative, boolean manualIntake, double intakePower) {
         drivetrain.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x,
                 fieldRelative);
-        intake.setPower(intakePower);
+        intake.update(manualIntake, intakePower);
     }
 
     /**
      * Displays the live drive and shooter state followed by the control reference.
      *
      * @param fieldRelative active drive mode
-     * @param intakePower signed intake command
      * @param fireRequested whether the driver is pressing the shoot control
      * @param spinUp whether the flywheel spin-up toggle is enabled
      * @param velocity measured flywheel velocity in encoder ticks per second
      */
-    final void showStatus(boolean fieldRelative, double intakePower, boolean fireRequested,
+    final void showStatus(boolean fieldRelative, boolean fireRequested,
                           boolean spinUp, double velocity) {
         telemetry.addLine("=== ROBOT STATUS ===");
         telemetry.addData("Drive", "%s | yaw %+.0f deg",
@@ -60,7 +60,7 @@ abstract class ForsythDriverOpMode extends OpMode {
         telemetry.addData("Drive input", "Fwd %+.2f | Strafe %+.2f | Turn %+.2f",
                 -gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
         telemetry.addData("Intake / Feeder", "%+.2f / %+.2f power",
-                intakePower, shooter.getFeedPower());
+                intake.getPower(), shooter.getFeedPower());
         telemetry.addData("Shot phase", shooter.getPhase().name().replace('_', ' '));
         if (shooter.getPhase() != ShotController.Phase.IDLE) {
             telemetry.addData("Phase time", "%.0f ms", shooter.getPhaseMilliseconds());

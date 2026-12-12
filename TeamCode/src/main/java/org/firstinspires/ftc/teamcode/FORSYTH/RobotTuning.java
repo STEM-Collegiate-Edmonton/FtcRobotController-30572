@@ -2,8 +2,12 @@ package org.firstinspires.ftc.teamcode.FORSYTH;
 
 /** Starting values for driver controls, ball detection, and shooter timing. */
 final class RobotTuning {
-    /** Intake power with both triggers released, and divisor for the reverse trigger. */
-    static final double INTAKE_IDLE_POWER = 0.4;
+    /** Intake jog settings. Idle starts with a pause, then alternates pulse and pause. */
+    static final double INTAKE_IDLE_POWER = 0.25;
+    static final double INTAKE_IDLE_PULSE_MS = 150;
+    static final double INTAKE_IDLE_PAUSE_MS = 850;
+
+    /** Divisor for the two-driver reverse intake trigger. */
     static final double INTAKE_REVERSE_DIVISOR = 1.3;
 
     /** Single-driver trigger threshold and full intake power commands. */

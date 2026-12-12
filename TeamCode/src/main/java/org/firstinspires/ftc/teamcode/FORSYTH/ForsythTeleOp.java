@@ -13,12 +13,10 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
     @Override
     public void loop() {
         updateDriveMode();
-        double intakePower = RobotTuning.INTAKE_IDLE_POWER;
-        if (gamepad1.right_trigger > 0 || gamepad1.left_trigger > 0) {
-            intakePower = gamepad1.right_trigger
-                    - gamepad1.left_trigger / RobotTuning.INTAKE_REVERSE_DIVISOR;
-        }
-        driveAndIntake(fieldRelative, intakePower);
+        boolean manualIntake = gamepad1.right_trigger > 0 || gamepad1.left_trigger > 0;
+        double intakePower = gamepad1.right_trigger
+                - gamepad1.left_trigger / RobotTuning.INTAKE_REVERSE_DIVISOR;
+        driveAndIntake(fieldRelative, manualIntake, intakePower);
 
         if (gamepad2.yWasPressed()) {
             spinUp = !spinUp;
@@ -46,7 +44,7 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         }
 
         double velocity = shooter.update(gamepad2.b, spinUp, manualFeed, manualHeight);
-        showStatus(fieldRelative, intakePower, gamepad2.b, spinUp, velocity);
+        showStatus(fieldRelative, gamepad2.b, spinUp, velocity);
     }
 
     /** Handles gamepad 1's yaw reset and drive mode controls. */
@@ -67,6 +65,7 @@ public class ForsythTeleOp extends ForsythDriverOpMode {
         telemetry.addLine("=== DRIVER 1 | GAMEPAD 1 ===");
         telemetry.addLine("Left stick drive/strafe | Right stick rotate");
         telemetry.addLine("RT intake | LT reverse | RB+X drive mode | LB+X reset yaw");
+        telemetry.addLine("Release intake triggers to jog");
         telemetry.addLine("=== DRIVER 2 | GAMEPAD 2 ===");
         telemetry.addLine("B hold to shoot | Y toggle flywheel spin-up");
         telemetry.addLine("D-pad up/down feeder | D-pad left/right flywheel speed");

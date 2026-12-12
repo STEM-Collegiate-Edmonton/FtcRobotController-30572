@@ -7,7 +7,7 @@ Select **FORSYTH Two Driver TeleOp** or **FORSYTH Single Driver TeleOp** on the 
 | Gamepad | Control | Action |
 | --- | --- | --- |
 | 1 | Left stick, right stick X | Drive and strafe with the left stick. Turn with the right stick. |
-| 1 | Right and left triggers | Run the intake forward and reverse. Releasing both uses the existing 0.4 idle power. |
+| 1 | Right and left triggers | Run the intake forward and reverse. Releasing both starts the idle jog cycle. |
 | 1 | Right bumper + X | Toggle between field-relative and robot-relative drive once per press. Starts field-relative. |
 | 1 | Hold left bumper and tap X | Reset field-forward heading. |
 | 2 | Hold B | Run the automatic shot sequence repeatedly. Release during preparation to cancel or during feeding to finish the current shot and stop cycling. |
@@ -25,7 +25,7 @@ All controls are on gamepad 1. Drive is always field-relative.
 | Left stick | Drive forward/back and strafe left/right. |
 | Right stick X | Rotate. |
 | Tap Y | Set the current heading as field forward. |
-| Left trigger | Run intake at full forward power. Releasing both intake controls returns it to idle. |
+| Left trigger | Run intake at full forward power. Releasing both intake controls starts the idle jog cycle. |
 | Hold left bumper | Reverse the intake to spit out a ball. Takes priority over the left trigger. |
 | Hold right trigger | Spin up and run automatic shots. Release during preparation to cancel or during feeding to finish the current shot. |
 | Hold right bumper | Cancel the shot immediately, disengage the height servos, turn off the flywheel command, and reverse the feeder while held. Release to stop reversing. If the right trigger is still held, a fresh shot sequence begins. |
@@ -44,6 +44,8 @@ Both modes show their control reference at INIT and during play. Live status inc
 The sensor classifies color. A missing or unclassified ball therefore selects nectar, and holding the shoot control can cycle the feeder with an empty path. The OpMode Stop button stops the feeder, flywheel, intake, and drive without waiting for the shot sequence, and commands the height servos to disengage.
 
 ## Tuning
+
+The intake starts with an **850 ms pause** at idle, then runs forward for **150 ms at 25% power**. The cycle repeats while the intake controls are released. Manual input takes over immediately and releasing it starts a fresh pause. Set the pulse power and timing with `INTAKE_IDLE_POWER`, `INTAKE_IDLE_PULSE_MS`, and `INTAKE_IDLE_PAUSE_MS` in `RobotTuning.java`.
 
 All adjustable values are in `RobotTuning.java`. The existing flywheel target is 1350 ticks/s with a 1300–1400 ticks/s window. The existing servo positions are 0.30 for pollen, 0.39 for nectar, and 0.50 disengaged. The yellow test uses the same green-to-blue and green-to-red ratios.
 
