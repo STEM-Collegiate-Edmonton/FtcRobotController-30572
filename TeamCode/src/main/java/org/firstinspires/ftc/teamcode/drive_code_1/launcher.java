@@ -21,8 +21,8 @@ public class launcher {
     public void init() {
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         leftLauncherServo.setDirection(Servo.Direction.REVERSE);
-        rightLauncherServo.setPosition(position_pollen);
-        leftLauncherServo.setPosition(position_pollen);
+        rightLauncherServo.setPosition(position_disengaged);
+        leftLauncherServo.setPosition(position_disengaged);
     }
 
     public void set_velocity(double velocity) {

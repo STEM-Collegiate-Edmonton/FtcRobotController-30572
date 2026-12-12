@@ -115,13 +115,14 @@ public class two_driver_teleop extends OpMode {
         if (fire) {
             if (launcher.get_velocity() > launcher.LAUNCHER_MIN_VELOCITY && launcher.get_velocity() < launcher.LAUNCHER_MAX_VELOCITY) {
                 //windmill.set_power(-1);
-                midtake.set_power(1);
                 if (colour_sensor.guess_colour().equals("yellow")) {
                     launcher.pollen();
                 }
                 else {
                     launcher.nectar();
                 }
+                midtake.set_power(1);
+
                 telemetry.addData("Status", "FIRING");
             } else {
                 telemetry.addData("Status", "ACCELERATING");
