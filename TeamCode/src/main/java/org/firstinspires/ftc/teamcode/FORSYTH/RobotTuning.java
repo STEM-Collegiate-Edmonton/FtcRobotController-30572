@@ -27,7 +27,7 @@ final class RobotTuning {
     static final int POLLEN_VELOCITY = 1350;
 
     /** Nectar flywheel target in encoder ticks/s. Increase for a faster wheel or decrease for a slower wheel. */
-    static final int NECTAR_VELOCITY = 1450;
+    static final int NECTAR_VELOCITY = 1200;
 
     /** Allowed underspeed in ticks/s. Increasing it lets the feeder start further below the selected target. Decreasing it requires more speed. */
     static final int FLYWHEEL_BELOW_TARGET = 25;
@@ -48,7 +48,7 @@ final class RobotTuning {
     static final double DISENGAGED_HEIGHT = 0.50;
 
     /** Fraction of the run's green peak that red or blue must exceed for nectar. Increasing it requires a stronger reading. Decreasing it detects weaker readings and can also classify more pollen or background as nectar. */
-    static final double NECTAR_GREEN_PEAK_FRACTION = 0.50;
+    static final double NECTAR_GREEN_PEAK_FRACTION = 0.30;
 
     /** Gamepad 2 trigger travel required to select a manual height. Increasing it requires a deeper press. Decreasing it selects the height sooner. */
     static final double HEIGHT_TRIGGER_THRESHOLD = 0.5;
